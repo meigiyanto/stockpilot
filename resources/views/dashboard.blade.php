@@ -1,0 +1,58 @@
+@extends('layouts.app')
+
+@section('title', 'Dashboard')
+
+@section('content')
+<div class="flex min-h-screen">
+    <aside class="hidden w-64 shrink-0 bg-slate-900 p-6 text-white md:block">
+        <h1 class="text-2xl font-bold tracking-tight">StockPilot</h1>
+        <p class="mt-1 text-xs text-slate-400">Inventory Management</p>
+        <nav class="mt-10 space-y-2">
+            <a href="/" class="block rounded-lg bg-blue-600 px-4 py-3 text-sm font-medium">Dashboard</a>
+            <a href="#" class="block rounded-lg px-4 py-3 text-sm text-slate-300 hover:bg-slate-800">Products</a>
+            <a href="#" class="block rounded-lg px-4 py-3 text-sm text-slate-300 hover:bg-slate-800">Warehouses</a>
+            <a href="#" class="block rounded-lg px-4 py-3 text-sm text-slate-300 hover:bg-slate-800">Inventory</a>
+            <a href="#" class="block rounded-lg px-4 py-3 text-sm text-slate-300 hover:bg-slate-800">Transactions</a>
+            <a href="#" class="block rounded-lg px-4 py-3 text-sm text-slate-300 hover:bg-slate-800">Reports</a>
+            <a href="#" class="block rounded-lg px-4 py-3 text-sm text-slate-300 hover:bg-slate-800">Settings</a>
+        </nav>
+    </aside>
+
+    <main class="min-w-0 flex-1 p-5 md:p-8">
+        <header class="mb-8 flex flex-wrap items-center justify-between gap-4">
+            <div>
+                <p class="text-sm text-slate-500">Inventory Overview</p>
+                <h2 class="mt-1 text-2xl font-bold">Dashboard</h2>
+            </div>
+            <div class="rounded-lg border border-slate-200 bg-white px-4 py-2 text-sm">
+                Workspace: <strong>Demo Company</strong>
+            </div>
+        </header>
+
+        <section class="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+            @foreach ([
+                ['Total Products', '0', 'blue'],
+                ['Total Warehouses', '0', 'violet'],
+                ['Low Stock Items', '0', 'amber'],
+                ['Inventory Value', 'Rp 0', 'emerald'],
+            ] as $stat)
+                <div class="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
+                    <p class="text-sm text-slate-500">{{ $stat[0] }}</p>
+                    <p class="mt-3 text-2xl font-bold text-slate-900">{{ $stat[1] }}</p>
+                </div>
+            @endforeach
+        </section>
+
+        <section class="mt-6 grid gap-6 lg:grid-cols-2">
+            <div class="rounded-xl border border-slate-200 bg-white p-6 shadow-sm">
+                <h3 class="font-semibold">Recent Stock Movements</h3>
+                <p class="mt-4 text-sm text-slate-500">No inventory transactions yet.</p>
+            </div>
+            <div class="rounded-xl border border-slate-200 bg-white p-6 shadow-sm">
+                <h3 class="font-semibold">Low Stock Alerts</h3>
+                <p class="mt-4 text-sm text-slate-500">No low-stock products.</p>
+            </div>
+        </section>
+    </main>
+</div>
+@endsection
