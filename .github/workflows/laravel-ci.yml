@@ -35,8 +35,12 @@ jobs:
         with:
           node-version: '24'
           cache: npm
+      - name: Prepare CI report directory
+        run: mkdir -p storage/test-results
       - name: Install Composer dependencies
-        run: composer install --no-interaction --prefer-dist --no-progress
+        run: |
+          set -o pipefail
+          composer install --no-interaction --prefer-dist --no-progress --verbose 2>&1 | tee storage/test-results/composer-install.log
       - name: Install frontend dependencies and build assets
         run: |
           npm ci
@@ -95,7 +99,7 @@ jobs:
           file_put_contents(getenv('GITHUB_STEP_SUMMARY'), $report);
           PHP
       - name: Check code style with Pint
-        if: always()
+        if: always() && hashFiles('vendor/bin/pint') != ''
         run: vendor/bin/pint --test
       - name: Publish failures to the pull request
         if: failure()
