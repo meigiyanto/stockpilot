@@ -28,7 +28,7 @@ class TenantWorkspaceTest extends TestCase
         $user = User::factory()->create();
         $tenant = Tenant::factory()->create();
 
-        $response = $this->actingAs($user)->get(route('workspaces.show', $tenant));
+        $response = $this->actingAs($user)->get(route('workspaces.show', $tenant->slug));
 
         $response->assertNotFound();
     }
@@ -48,7 +48,7 @@ class TenantWorkspaceTest extends TestCase
     {
         $user = User::factory()->create();
         $activeTenant = Tenant::factory()->create(['name' => 'Active Workspace']);
-        $inactiveTenant = Tenant::factory()->create(['name' => 'Inactive Workspace']);
+        $inactiveTenant = Tenant::factory()->create(['name' => 'Inactive Workspace', 'status' => 'inactive']);
         $unrelatedTenant = Tenant::factory()->create(['name' => 'Unrelated Workspace']);
 
         $user->tenants()->attach($activeTenant, ['role' => 'owner']);
