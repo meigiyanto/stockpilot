@@ -6,6 +6,7 @@ use App\Models\Branch;
 use App\Models\Tenant;
 use App\Models\User;
 use App\Models\Warehouse;
+use Illuminate\Database\QueryException;
 use Illuminate\Foundation\Testing\LazilyRefreshDatabase;
 use Tests\TestCase;
 
@@ -111,4 +112,21 @@ class WarehouseManagementTest extends TestCase
             'status' => 'inactive',
         ]);
     }
+    public function test_the_database_rejects_a_warehouse_linked_to_another_tenants_branch(): void
+    {
+        $tenant = Tenant::factory()->create();
+        $otherTenant = Tenant::factory()->create();
+        $otherBranch = Branch::factory()->for($otherTenant)->create();
+
+        $this->expectException(QueryException::class);
+
+        Warehouse::create([
+            'tenant_id' => $tenant->id,
+            'branch_id' => $otherBranch->id,
+            'name' => 'Invalid Warehouse',
+            'code' => 'WH-INVALID',
+            'status' => 'active',
+        ]);
+    }
+
 }
