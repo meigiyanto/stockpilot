@@ -5,7 +5,6 @@ namespace Tests\Feature;
 use App\Models\Tenant;
 use App\Models\User;
 use Illuminate\Foundation\Testing\LazilyRefreshDatabase;
-use Illuminate\Support\Facades\DB;
 use Tests\TestCase;
 
 class TenantWorkspaceTest extends TestCase
@@ -40,7 +39,7 @@ class TenantWorkspaceTest extends TestCase
         $tenant = Tenant::factory()->create(['status' => 'inactive']);
         $user->tenants()->attach($tenant, ['role' => 'owner']);
 
-        $response = $this->actingAs($user)->get(route('workspaces.show', $tenant));
+        $response = $this->actingAs($user)->get(route('workspaces.show', $tenant->slug));
 
         $response->assertNotFound();
     }
