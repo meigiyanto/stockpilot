@@ -22,7 +22,7 @@ return new class extends Migration
             $table->foreign(['tenant_id', 'branch_id'])
                 ->references(['tenant_id', 'id'])
                 ->on('branches')
-                ->restrictOnDelete();
+                ->cascadeOnDelete();
         });
     }
 
