@@ -32,7 +32,7 @@ Route::middleware('auth')->group(function (): void {
 
         Route::middleware('tenant.owner')->group(function (): void {
             Route::resource('branches', BranchController::class)->except(['show'])->scoped();
-            Route::resource('branches.warehouses', WarehouseController::class)->except(['show'])->scopeBindings();
+            Route::resource('branches.warehouses', WarehouseController::class)->except(['show'])->scoped();
         });
     });
 });
