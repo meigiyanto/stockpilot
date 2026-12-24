@@ -18,6 +18,9 @@
             <a href="#" class="block rounded-lg px-4 py-3 text-sm text-slate-300 hover:bg-slate-800">Inventory</a>
             <a href="#" class="block rounded-lg px-4 py-3 text-sm text-slate-300 hover:bg-slate-800">Transactions</a>
             <a href="#" class="block rounded-lg px-4 py-3 text-sm text-slate-300 hover:bg-slate-800">Reports</a>
+            @if (isset($tenant) && ($isTenantOwner ?? false))
+                <a href="{{ route('workspaces.members.index', $tenant->slug) }}" class="block rounded-lg px-4 py-3 text-sm text-slate-300 hover:bg-slate-800">Workspace Members</a>
+            @endif
             <a href="#" class="block rounded-lg px-4 py-3 text-sm text-slate-300 hover:bg-slate-800">Settings</a>
         </nav>
     </aside>
@@ -35,6 +38,15 @@
                 <div class="rounded-lg border border-slate-200 bg-white px-4 py-2 text-sm">
                     Workspace: <strong>{{ $tenant->name ?? 'Demo Company' }}</strong>
                 </div>
+                @auth
+                    <form method="POST" action="{{ route('logout') }}">
+                        @csrf
+                        <button class="rounded-lg border border-slate-300 bg-white px-4 py-2 text-sm font-medium">Sign out</button>
+                    </form>
+                @else
+                    <a href="{{ route('login') }}" class="text-sm font-medium text-blue-600">Sign in</a>
+                    <a href="{{ route('register') }}" class="rounded-lg bg-blue-600 px-4 py-2 text-sm font-medium text-white">Create account</a>
+                @endauth
             </div>
         </header>
 
