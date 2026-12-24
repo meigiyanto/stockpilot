@@ -24,15 +24,15 @@ Route::middleware('auth')->group(function (): void {
         ->middleware('tenant.member')
         ->name('workspaces.show');
 
-    Route::middleware('tenant.member')->prefix('/workspaces/{tenant:slug}')->name('workspaces.')->group(function (): void {
+    Route::middleware('tenant.member')->prefix('workspaces/{tenant:slug}')->name('workspaces.')->group(function (): void {
         Route::get('/members', [TenantMemberController::class, 'index'])->name('members.index');
         Route::post('/members', [TenantMemberController::class, 'store'])->name('members.store');
         Route::patch('/members/{user}', [TenantMemberController::class, 'update'])->name('members.update');
         Route::delete('/members/{user}', [TenantMemberController::class, 'destroy'])->name('members.destroy');
 
         Route::middleware('tenant.owner')->group(function (): void {
-            Route::resource('branches', BranchController::class)->except(['show'])->scoped();
-            Route::resource('branches.warehouses', WarehouseController::class)->except(['show'])->scoped();
+            Route::resource('branches', BranchController::class)->except(['show'])->scopeBindings();
+            Route::resource('branches.warehouses', WarehouseController::class)->except(['show'])->scopeBindings();
         });
     });
 });
