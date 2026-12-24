@@ -17,7 +17,7 @@ class TenantWorkspaceTest extends TestCase
         $tenant = Tenant::factory()->create(['name' => 'Northwind']);
         $user->tenants()->attach($tenant, ['role' => 'owner']);
 
-        $response = $this->actingAs($user)->get(route('workspaces.show', $tenant));
+        $response = $this->actingAs($user)->get(route('workspaces.show', $tenant->slug));
 
         $response->assertOk();
         $response->assertSee('Northwind');
