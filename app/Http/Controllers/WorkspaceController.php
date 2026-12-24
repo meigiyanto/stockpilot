@@ -12,18 +12,15 @@ class WorkspaceController extends Controller
     {
         $tenants = $request->user()
             ->tenants()
-            ->where('status', 'active')
-            ->orderBy('name')
+            ->where('tenants.status', 'active')
+            ->orderBy('tenants.name')
             ->get();
 
         return view('workspaces.index', ['tenants' => $tenants]);
     }
 
-    public function show(Request $request): View
+    public function show(Tenant $tenant): View
     {
-        /** @var Tenant $tenant */
-        $tenant = $request->attributes->get('currentTenant');
-
         return view('dashboard', ['tenant' => $tenant]);
     }
 }
