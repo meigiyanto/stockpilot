@@ -2,7 +2,9 @@
 
 use App\Http\Controllers\Auth\AuthenticatedSessionController;
 use App\Http\Controllers\Auth\RegisteredUserController;
+use App\Http\Controllers\BranchController;
 use App\Http\Controllers\TenantMemberController;
+use App\Http\Controllers\WarehouseController;
 use App\Http\Controllers\WorkspaceController;
 use Illuminate\Support\Facades\Route;
 
@@ -27,5 +29,10 @@ Route::middleware('auth')->group(function (): void {
         Route::post('/members', [TenantMemberController::class, 'store'])->name('members.store');
         Route::patch('/members/{user}', [TenantMemberController::class, 'update'])->name('members.update');
         Route::delete('/members/{user}', [TenantMemberController::class, 'destroy'])->name('members.destroy');
+
+        Route::middleware('tenant.owner')->group(function (): void {
+            Route::resource('branches', BranchController::class)->except(['show'])->scoped();
+            Route::resource('branches.warehouses', WarehouseController::class)->except(['show'])->scoped();
+        });
     });
 });

@@ -10,9 +10,9 @@
         <nav class="mt-10 space-y-2">
             @if (isset($tenant))
                 <a href="{{ route('workspaces.show', $tenant->slug) }}" class="block rounded-lg bg-blue-600 px-4 py-3 text-sm font-medium">Dashboard</a>
-                @else
+            @else
                 <a href="/" class="block rounded-lg bg-blue-600 px-4 py-3 text-sm font-medium">Dashboard</a>
-                @endif
+            @endif
             <a href="#" class="block rounded-lg px-4 py-3 text-sm text-slate-300 hover:bg-slate-800">Products</a>
             <a href="#" class="block rounded-lg px-4 py-3 text-sm text-slate-300 hover:bg-slate-800">Warehouses</a>
             <a href="#" class="block rounded-lg px-4 py-3 text-sm text-slate-300 hover:bg-slate-800">Inventory</a>
@@ -20,6 +20,7 @@
             <a href="#" class="block rounded-lg px-4 py-3 text-sm text-slate-300 hover:bg-slate-800">Reports</a>
             @if (isset($tenant) && ($isTenantOwner ?? false))
                 <a href="{{ route('workspaces.members.index', $tenant->slug) }}" class="block rounded-lg px-4 py-3 text-sm text-slate-300 hover:bg-slate-800">Workspace Members</a>
+                <a href="{{ route('workspaces.branches.index', $tenant->slug) }}" class="block rounded-lg px-4 py-3 text-sm text-slate-300 hover:bg-slate-800">Branches & Warehouses</a>
             @endif
             <a href="#" class="block rounded-lg px-4 py-3 text-sm text-slate-300 hover:bg-slate-800">Settings</a>
         </nav>
