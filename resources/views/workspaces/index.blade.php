@@ -17,7 +17,7 @@
     @else
         <div class="grid gap-4 sm:grid-cols-2">
             @foreach ($tenants as $tenant)
-                <a href="{{ route('workspaces.show', $tenant) }}" class="rounded-xl border border-slate-200 bg-white p-6 shadow-sm transition hover:border-blue-300 hover:shadow">
+                <a href="{{ route('workspaces.show', $tenant->slug) }}" class="rounded-xl border border-slate-200 bg-white p-6 shadow-sm transition hover:border-blue-300 hover:shadow">
                     <h2 class="font-semibold text-slate-900">{{ $tenant->name }}</h2>
                     <p class="mt-1 text-sm text-slate-500">{{ ucfirst($tenant->pivot->role) }}</p>
                     <span class="mt-5 inline-flex text-sm font-medium text-blue-600">Open workspace &rarr;</span>
