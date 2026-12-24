@@ -6,7 +6,12 @@ use App\Http\Controllers\BranchController;
 use App\Http\Controllers\TenantMemberController;
 use App\Http\Controllers\WarehouseController;
 use App\Http\Controllers\WorkspaceController;
+use App\Models\Tenant;
 use Illuminate\Support\Facades\Route;
+
+Route::bind('tenant', function (string $value): Tenant {
+    return Tenant::query()->where('slug', $value)->firstOrFail();
+});
 
 Route::view('/', 'dashboard')->name('dashboard');
 
