@@ -8,11 +8,7 @@
         <h1 class="text-2xl font-bold tracking-tight">StockPilot</h1>
         <p class="mt-1 text-xs text-slate-400">Inventory Management</p>
         <nav class="mt-10 space-y-2">
-            @if (isset($tenant))
-                <a href="{{ route('workspaces.show', $tenant->slug) }}" class="block rounded-lg bg-blue-600 px-4 py-3 text-sm font-medium">Dashboard</a>
-                @else
-                <a href="/" class="block rounded-lg bg-blue-600 px-4 py-3 text-sm font-medium">Dashboard</a>
-                @endif
+            <a href="/" class="block rounded-lg bg-blue-600 px-4 py-3 text-sm font-medium">Dashboard</a>
             <a href="#" class="block rounded-lg px-4 py-3 text-sm text-slate-300 hover:bg-slate-800">Products</a>
             <a href="#" class="block rounded-lg px-4 py-3 text-sm text-slate-300 hover:bg-slate-800">Warehouses</a>
             <a href="#" class="block rounded-lg px-4 py-3 text-sm text-slate-300 hover:bg-slate-800">Inventory</a>
@@ -28,13 +24,8 @@
                 <p class="text-sm text-slate-500">Inventory Overview</p>
                 <h2 class="mt-1 text-2xl font-bold">Dashboard</h2>
             </div>
-            <div class="flex items-center gap-3">
-                @if (isset($tenant))
-                    <a href="{{ route('workspaces.index') }}" class="text-sm font-medium text-blue-600">Switch workspace</a>
-                @endif
-                <div class="rounded-lg border border-slate-200 bg-white px-4 py-2 text-sm">
-                    Workspace: <strong>{{ $tenant->name ?? 'Demo Company' }}</strong>
-                </div>
+            <div class="rounded-lg border border-slate-200 bg-white px-4 py-2 text-sm">
+                Workspace: <strong>Demo Company</strong>
             </div>
         </header>
 
