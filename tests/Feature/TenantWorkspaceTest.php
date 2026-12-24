@@ -49,9 +49,7 @@ class TenantWorkspaceTest extends TestCase
     {
         $user = User::factory()->create();
         $activeTenant = Tenant::factory()->create(['name' => 'Active Workspace']);
-        $inactiveTenant = Tenant::factory()->create(['name' => 'Inactive Workspace']);
-        DB::table('tenants')->where('id', $inactiveTenant->id)->update(['status' => 'inactive']);
-        $this->assertDatabaseHas('tenants', ['id' => $inactiveTenant->id, 'status' => 'inactive']);
+        $inactiveTenant = Tenant::factory()->create(['name' => 'Inactive Workspace', 'status' => 'inactive']);
         $unrelatedTenant = Tenant::factory()->create(['name' => 'Unrelated Workspace']);
 
         $user->tenants()->attach($activeTenant, ['role' => 'owner']);
@@ -63,5 +61,11 @@ class TenantWorkspaceTest extends TestCase
         $response->assertSee('Active Workspace');
         $response->assertDontSee('Inactive Workspace');
         $response->assertDontSee('Unrelated Workspace');
+
+        $this->assertSame(['Active Workspace'], $user->fresh()->tenants()
+            ->where('tenants.status', 'active')
+            ->orderBy('tenants.name')
+            ->pluck('tenants.name')
+            ->all());
     }
 }
