@@ -1,0 +1,63 @@
+name: Laravel CI
+
+on:
+  push:
+    branches:
+      - main
+      - 'feature/**'
+  pull_request:
+    branches:
+      - main
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: laravel-ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  tests:
+    name: PHPUnit and Pint
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up PHP
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.3'
+          extensions: mbstring, dom, fileinfo, sqlite3, pdo_sqlite, xml, curl, zip, bcmath, intl
+          coverage: none
+          tools: composer:v2
+
+      - name: Install Composer dependencies
+        run: composer install --no-interaction --prefer-dist --no-progress
+
+      - name: Prepare Laravel environment
+        run: |
+          cp .env.example .env
+          php artisan key:generate
+          mkdir -p storage/test-results
+
+      - name: Run the complete PHPUnit suite
+        run: vendor/bin/phpunit --log-junit storage/test-results/junit.xml
+
+      - name: Check code style with Pint
+        if: always()
+        run: vendor/bin/pint --test
+
+      - name: Upload test and application logs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: laravel-test-results-${{ github.run_number }}
+          path: |
+            storage/test-results/junit.xml
+            storage/logs/laravel.log
+          if-no-files-found: warn
+          retention-days: 14
