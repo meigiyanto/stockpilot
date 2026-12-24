@@ -61,6 +61,10 @@ jobs:
           $file = 'storage/test-results/junit.xml';
           if (! is_file($file)) {
               $report .= "JUnit report was not generated. Check PHPUnit logs.\n";
+              $composerLog = 'storage/test-results/composer-install.log';
+              if (is_file($composerLog)) {
+                  $report .= "\n### Composer install output\n\n~~~text\n" . substr(file_get_contents($composerLog), -12000) . "\n~~~\n";
+              }
           } else {
               $xml = new DOMDocument();
               if (! $xml->load($file)) {
