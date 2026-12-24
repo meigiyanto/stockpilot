@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use App\Models\Tenant;
 use App\Models\User;
 use Illuminate\Foundation\Testing\LazilyRefreshDatabase;
+use Illuminate\Support\Facades\DB;
 use Tests\TestCase;
 
 class TenantWorkspaceTest extends TestCase
@@ -48,7 +49,9 @@ class TenantWorkspaceTest extends TestCase
     {
         $user = User::factory()->create();
         $activeTenant = Tenant::factory()->create(['name' => 'Active Workspace']);
-        $inactiveTenant = Tenant::factory()->create(['name' => 'Inactive Workspace', 'status' => 'inactive']);
+        $inactiveTenant = Tenant::factory()->create(['name' => 'Inactive Workspace']);
+        DB::table('tenants')->where('id', $inactiveTenant->id)->update(['status' => 'inactive']);
+        $this->assertDatabaseHas('tenants', ['id' => $inactiveTenant->id, 'status' => 'inactive']);
         $unrelatedTenant = Tenant::factory()->create(['name' => 'Unrelated Workspace']);
 
         $user->tenants()->attach($activeTenant, ['role' => 'owner']);
