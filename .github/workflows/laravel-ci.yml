@@ -2,16 +2,15 @@ name: Laravel CI
 
 on:
   push:
-    branches:
-      - main
-      - 'feature/**'
+    branches: [main, 'feature/**']
   pull_request:
-    branches:
-      - main
+    branches: [main]
   workflow_dispatch:
 
 permissions:
   contents: read
+  issues: write
+  pull-requests: write
 
 concurrency:
   group: laravel-ci-${{ github.ref }}
@@ -22,11 +21,8 @@ jobs:
     name: PHPUnit and Pint
     runs-on: ubuntu-latest
     timeout-minutes: 15
-
     steps:
-      - name: Checkout repository
-        uses: actions/checkout@v4
-
+      - uses: actions/checkout@v4
       - name: Set up PHP
         uses: shivammathur/setup-php@v2
         with:
@@ -34,30 +30,112 @@ jobs:
           extensions: mbstring, dom, fileinfo, sqlite3, pdo_sqlite, xml, curl, zip, bcmath, intl
           coverage: none
           tools: composer:v2
-
       - name: Install Composer dependencies
         run: composer install --no-interaction --prefer-dist --no-progress
-
       - name: Prepare Laravel environment
         run: |
           cp .env.example .env
           php artisan key:generate
           mkdir -p storage/test-results
-
       - name: Run the complete PHPUnit suite
         run: vendor/bin/phpunit --log-junit storage/test-results/junit.xml
-
+      - name: Build readable test failure report
+        if: always()
+        run: |
+          php <<'PHP'
+          <?php
+          $report = "## PHPUnit result\n\n";
+          $file = 'storage/test-results/junit.xml';
+          if (! is_file($file)) {
+              $report .= "JUnit report was not generated. Check PHPUnit logs.\n";
+          } else {
+              $xml = new DOMDocument();
+              if (! $xml->load($file)) {
+                  $report .= "JUnit report could not be parsed. Check PHPUnit logs.\n";
+              } else {
+                  $xpath = new DOMXPath($xml);
+                  $suites = $xpath->query('//testsuite');
+                  $tests = $failures = $errors = $skipped = 0;
+                  foreach ($suites as $suite) {
+                      $tests += (int) $suite->getAttribute('tests');
+                      $failures += (int) $suite->getAttribute('failures');
+                      $errors += (int) $suite->getAttribute('errors');
+                      $skipped += (int) $suite->getAttribute('skipped');
+                  }
+                  $report .= "| Tests | Failures | Errors | Skipped |\n|---:|---:|---:|---:|\n";
+                  $report .= "| " . $tests . " | " . $failures . " | " . $errors . " | " . $skipped . " |\n\n";
+                  $cases = $xpath->query('//testcase[failure or error]');
+                  if ($cases->length === 0) {
+                      $report .= "No PHPUnit failures or errors were recorded.\n";
+                  } else {
+                      foreach ($cases as $case) {
+                          $report .= "### " . $case->getAttribute('name') . "\n";
+                          $report .= "**" . $case->getAttribute('class') . "**\n\n";
+                          foreach ($xpath->query('./failure | ./error', $case) as $problem) {
+                              $report .= "**" . $problem->localName . "**: " . $problem->getAttribute('message') . "\n\n";
+                              $details = trim($problem->textContent);
+                              if ($details !== '') {
+                                  $report .= "~~~text\n" . substr($details, 0, 7000) . "\n~~~\n\n";
+                              }
+                          }
+                      }
+                  }
+              }
+          }
+          file_put_contents('storage/test-results/failure-summary.md', $report);
+          file_put_contents(getenv('GITHUB_STEP_SUMMARY'), $report);
+          PHP
       - name: Check code style with Pint
         if: always()
         run: vendor/bin/pint --test
-
+      - name: Publish failures to the pull request
+        if: failure()
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const fs = require('fs');
+            const marker = '<!-- stockpilot-ci-report -->';
+            const report = fs.existsSync('storage/test-results/failure-summary.md')
+              ? fs.readFileSync('storage/test-results/failure-summary.md', 'utf8')
+              : 'CI failed before PHPUnit could generate a report. Check workflow logs.';
+            const body = marker + '\n## StockPilot CI detected a failure\n\n' + report +
+              '\n\nWorkflow logs: ' + context.serverUrl + '/' + context.repo.owner + '/' +
+              context.repo.repo + '/actions/runs/' + context.runId;
+            let number = context.issue.number;
+            if (!number && context.eventName === 'push') {
+              const branch = context.ref.replace('refs/heads/', '');
+              const result = await github.rest.pulls.list({
+                owner: context.repo.owner, repo: context.repo.repo, state: 'open',
+                head: context.repo.owner + ':' + branch
+              });
+              number = result.data[0]?.number;
+            }
+            if (!number) return;
+            const result = await github.rest.issues.listComments({
+              owner: context.repo.owner, repo: context.repo.repo, issue_number: number,
+              per_page: 100
+            });
+            const previous = result.data.find(comment =>
+              comment.user?.type === 'Bot' && comment.body?.includes(marker)
+            );
+            if (previous) {
+              await github.rest.issues.updateComment({
+                owner: context.repo.owner, repo: context.repo.repo,
+                comment_id: previous.id, body
+              });
+            } else {
+              await github.rest.issues.createComment({
+                owner: context.repo.owner, repo: context.repo.repo,
+                issue_number: number, body
+              });
+            }
       - name: Upload test and application logs
         if: always()
         uses: actions/upload-artifact@v4
         with:
           name: laravel-test-results-${{ github.run_number }}
           path: |
-            storage/test-results/junit.xml
+            storage/test-results/
             storage/logs/laravel.log
           if-no-files-found: warn
           retention-days: 14
