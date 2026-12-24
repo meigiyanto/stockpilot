@@ -50,6 +50,8 @@ jobs:
           cp .env.example .env
           php artisan key:generate
           mkdir -p storage/test-results
+      - name: Capture workspace route registration
+        run: php artisan route:list --path=workspaces -v > storage/test-results/routes.txt
       - name: Run the complete PHPUnit suite
         run: vendor/bin/phpunit --log-junit storage/test-results/junit.xml
       - name: Build readable test failure report
@@ -104,7 +106,23 @@ jobs:
           PHP
       - name: Check code style with Pint
         if: always() && hashFiles('vendor/bin/pint') != ''
-        run: vendor/bin/pint --test
+        run: |
+          set -o pipefail
+          vendor/bin/pint --test --verbose 2>&1 | tee storage/test-results/pint.log
+      - name: Append CI diagnostics
+        if: always()
+        run: |
+          for file in storage/test-results/routes.txt storage/test-results/pint.log; do
+            if [ -f "$file" ]; then
+              {
+                echo
+                echo "### $(basename "$file")"
+                echo '~~~text'
+                tail -n 120 "$file"
+                echo '~~~'
+              } | tee -a storage/test-results/failure-summary.md >> "$GITHUB_STEP_SUMMARY"
+            fi
+          done
       - name: Publish failures to the pull request
         if: failure()
         uses: actions/github-script@v7
