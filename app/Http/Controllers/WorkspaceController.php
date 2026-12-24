@@ -19,8 +19,16 @@ class WorkspaceController extends Controller
         return view('workspaces.index', ['tenants' => $tenants]);
     }
 
-    public function show(Tenant $tenant): View
+    public function show(Request $request, Tenant $tenant): View
     {
-        return view('dashboard', ['tenant' => $tenant]);
+        $isTenantOwner = $request->user()->tenants()
+            ->whereKey($tenant->getKey())
+            ->wherePivot('role', 'owner')
+            ->exists();
+
+        return view('dashboard', [
+            'tenant' => $tenant,
+            'isTenantOwner' => $isTenantOwner,
+        ]);
     }
 }
