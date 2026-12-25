@@ -31,4 +31,9 @@ class WarehouseLocation extends Model
     {
         return $this->hasMany(StockMovement::class, 'location_id');
     }
+
+    public function purchaseOrders(): HasMany
+    {
+        return $this->hasMany(PurchaseOrder::class, 'location_id');
+    }
 }
