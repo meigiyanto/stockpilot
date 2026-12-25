@@ -60,4 +60,14 @@ class Tenant extends Model
     {
         return $this->hasMany(PurchaseOrder::class);
     }
+
+    public function customers(): HasMany
+    {
+        return $this->hasMany(Customer::class);
+    }
+
+    public function salesOrders(): HasMany
+    {
+        return $this->hasMany(SalesOrder::class);
+    }
 }
