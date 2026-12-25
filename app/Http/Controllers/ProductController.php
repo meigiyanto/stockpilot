@@ -109,6 +109,7 @@ class ProductController extends Controller
             'description' => ['nullable', 'string', 'max:5000'],
             'cost_price' => ['required', 'numeric', 'min:0', 'max:9999999999999.99'],
             'selling_price' => ['required', 'numeric', 'min:0', 'max:9999999999999.99'],
+            'reorder_level' => ['required', 'numeric', 'min:0', 'max:999999999999.9999'],
             'track_inventory' => ['required', 'boolean'],
             'status' => ['required', Rule::in(['active', 'inactive'])],
         ]);
