@@ -23,7 +23,7 @@ class InventoryEngineTest extends TestCase
         $tenant = Tenant::factory()->create();
         $branch = Branch::factory()->for($tenant)->create();
         $warehouse = Warehouse::factory()->forBranch($branch)->create();
-        $product = Product::factory()->for($tenant)->create(['track_inventory' => true]);
+        $product = Product::factory()->forTenant($tenant)->create(['track_inventory' => true]);
         $actor = User::factory()->create();
 
         return compact('tenant', 'warehouse', 'product', 'actor');
@@ -92,7 +92,7 @@ class InventoryEngineTest extends TestCase
     {
         ['tenant' => $tenant, 'warehouse' => $warehouse, 'actor' => $actor] = $this->inventoryContext();
         $otherTenant = Tenant::factory()->create();
-        $product = Product::factory()->for($otherTenant)->create();
+        $product = Product::factory()->forTenant($otherTenant)->create();
 
         $this->expectException(\Symfony\Component\HttpKernel\Exception\HttpException::class);
         app(InventoryService::class)->receive($tenant, $product, $warehouse, 1, $actor);
