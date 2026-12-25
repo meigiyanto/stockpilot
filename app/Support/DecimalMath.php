@@ -1,6 +1,6 @@
 <?php
 
-namespace App\\Support;
+namespace App\Support;
 
 use OverflowException;
 
@@ -12,7 +12,7 @@ final class DecimalMath
     {
         $value = (string) $value;
 
-        if (! preg_match('/^\\d+(?:\\.\\d{1,'.$decimalPlaces.'})?$/D', $value)) {
+        if (! preg_match('/^\d+(?:\.\d{1,'.$decimalPlaces.'})?$/D', $value)) {
             throw new OverflowException('The decimal value has an unsupported format.');
         }
 
