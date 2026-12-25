@@ -25,6 +25,7 @@ class Product extends Model
         'description',
         'cost_price',
         'selling_price',
+        'reorder_level',
         'track_inventory',
         'status',
     ];
@@ -34,6 +35,7 @@ class Product extends Model
         return [
             'cost_price' => 'decimal:2',
             'selling_price' => 'decimal:2',
+            'reorder_level' => 'decimal:4',
             'track_inventory' => 'boolean',
         ];
     }
