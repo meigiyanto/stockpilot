@@ -86,7 +86,6 @@ Route::middleware(['auth', 'verified'])->group(function (): void {
             Route::get('/reports', [ReportController::class, 'index'])->name('reports.index');
             Route::get('/billing', [BillingController::class, 'index'])->name('billing.index');
             Route::post('/billing/subscribe', [BillingController::class, 'subscribe'])->name('billing.subscribe');
-            Route::post('/billing/cancel', [BillingController::class, 'cancel'])->name('billing.cancel');
             Route::resource('branches', BranchController::class)->except(['show'])->scoped();
             Route::resource('branches.warehouses', WarehouseController::class)->except(['show'])->scoped();
             Route::resource('branches.warehouses.locations', WarehouseLocationController::class)->except(['show'])->scoped();
