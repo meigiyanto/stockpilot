@@ -10,6 +10,7 @@ use App\Models\Warehouse;
 use App\Models\WarehouseLocation;
 use App\Services\InventoryService;
 use App\Support\DecimalMath;
+use Brick\Math\BigInteger;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -68,7 +69,7 @@ class PurchaseOrderController extends Controller
         ]);
 
         $lineItems = [];
-        $subtotalCents = 0;
+        $subtotalCents = BigInteger::zero();
 
         try {
             foreach ($data['items'] as $item) {
@@ -86,11 +87,11 @@ class PurchaseOrderController extends Controller
             $discountCents = DecimalMath::toScaledUnits($data['discount_amount'] ?? '0', 2, '9999999999999');
             $grossCents = DecimalMath::addMoney($subtotalCents, $taxCents);
 
-            if ($discountCents > $grossCents) {
+            if ($discountCents->compareTo($grossCents) > 0) {
                 return back()->withInput()->withErrors(['discount_amount' => 'Discount cannot exceed the order subtotal plus tax.']);
             }
 
-            $totalCents = $grossCents - $discountCents;
+            $totalCents = $grossCents->minus($discountCents);
         } catch (OverflowException) {
             return back()->withInput()->withErrors(['items' => 'The order amount exceeds the supported monetary limit. Reduce the quantities or prices.']);
         }
@@ -165,7 +166,7 @@ class PurchaseOrderController extends Controller
             'received_quantities.*' => ['required', 'numeric', 'decimal:0,4', 'min:0', 'max:999999999999.9999'],
         ]);
 
-        if (collect($data['received_quantities'])->every(fn ($quantity) => DecimalMath::toScaledUnits($quantity, 4, '999999999999') <= 0)) {
+        if (collect($data['received_quantities'])->every(fn ($quantity) => DecimalMath::toScaledUnits($quantity, 4, '999999999999')->compareTo(0) <= 0)) {
             return back()->withInput()->withErrors(['received_quantities' => 'Enter at least one quantity to receive.']);
         }
 
@@ -188,7 +189,7 @@ class PurchaseOrderController extends Controller
 
             foreach ($data['received_quantities'] as $itemId => $quantity) {
                 $quantityUnits = DecimalMath::toScaledUnits($quantity, 4, '999999999999');
-                if ($quantityUnits <= 0) {
+                if ($quantityUnits->compareTo(0) <= 0) {
                     continue;
                 }
 
@@ -201,8 +202,8 @@ class PurchaseOrderController extends Controller
 
                 $orderedUnits = DecimalMath::toScaledUnits((string) $item->quantity, 4, '999999999999');
                 $receivedUnits = DecimalMath::toScaledUnits((string) $item->received_quantity, 4, '999999999999');
-                $remainingUnits = $orderedUnits - $receivedUnits;
-                abort_if($quantityUnits > $remainingUnits, 422, 'Received quantity cannot exceed the outstanding quantity for '.$item->product()->value('name').'.');
+                $remainingUnits = $orderedUnits->minus($receivedUnits);
+                abort_if($quantityUnits->compareTo($remainingUnits) > 0, 422, 'Received quantity cannot exceed the outstanding quantity for '.$item->product()->value('name').'.');
 
                 $inventory->receive(
                     $tenant,
@@ -217,11 +218,11 @@ class PurchaseOrderController extends Controller
                     $location,
                 );
 
-                $item->update(['received_quantity' => DecimalMath::format($receivedUnits + $quantityUnits, 4)]);
+                $item->update(['received_quantity' => DecimalMath::format($receivedUnits->plus($quantityUnits), 4)]);
             }
 
             $allReceived = $order->items()->get()->every(
-                fn (PurchaseOrderItem $item): bool => DecimalMath::toScaledUnits((string) $item->received_quantity, 4, '999999999999') >= DecimalMath::toScaledUnits((string) $item->quantity, 4, '999999999999')
+                fn (PurchaseOrderItem $item): bool => DecimalMath::toScaledUnits((string) $item->received_quantity, 4, '999999999999')->compareTo(DecimalMath::toScaledUnits((string) $item->quantity, 4, '999999999999')) >= 0
             );
 
             $order->update(['status' => $allReceived ? 'received' : 'partially_received']);
