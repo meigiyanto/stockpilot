@@ -65,7 +65,20 @@ class ProductController extends Controller
 
     public function update(Request $request, Tenant $tenant, Product $product): RedirectResponse
     {
-        $product->update($this->validatedData($request, $tenant, $product));
+        $data = $this->validatedData($request, $tenant, $product);
+        $hasHistory = $product->purchaseOrderItems()->exists()
+            || $product->salesOrderItems()->exists()
+            || $product->stockTransferItems()->exists()
+            || $product->stockAdjustmentItems()->exists()
+            || $product->inventoryStocks()->exists()
+            || $product->stockMovements()->exists();
+
+        if ($hasHistory) {
+            abort_if((int) $data['unit_id'] !== (int) $product->unit_id, 422, 'A product unit cannot change after inventory or transaction history exists.');
+            abort_if($product->track_inventory && ! $data['track_inventory'], 422, 'Inventory tracking cannot be disabled after inventory or transaction history exists.');
+        }
+
+        $product->update($data);
 
         return redirect()->route('workspaces.products.index', $tenant->slug)
             ->with('status', 'Product updated successfully.');
@@ -73,6 +86,8 @@ class ProductController extends Controller
 
     public function destroy(Tenant $tenant, Product $product): RedirectResponse
     {
+        abort_if($product->purchaseOrderItems()->exists() || $product->salesOrderItems()->exists() || $product->stockTransferItems()->exists() || $product->stockAdjustmentItems()->exists() || $product->inventoryStocks()->exists() || $product->stockMovements()->exists(), 422, 'This product has inventory or purchasing history and cannot be deleted. Set it to inactive instead.');
+
         $product->delete();
 
         return redirect()->route('workspaces.products.index', $tenant->slug)
@@ -107,6 +122,7 @@ class ProductController extends Controller
             'description' => ['nullable', 'string', 'max:5000'],
             'cost_price' => ['required', 'numeric', 'min:0', 'max:9999999999999.99'],
             'selling_price' => ['required', 'numeric', 'min:0', 'max:9999999999999.99'],
+            'reorder_level' => ['required', 'numeric', 'min:0', 'max:999999999999.9999'],
             'track_inventory' => ['required', 'boolean'],
             'status' => ['required', Rule::in(['active', 'inactive'])],
         ]);

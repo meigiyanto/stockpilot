@@ -20,10 +20,19 @@
                 <a href="{{ route('workspaces.branches.index', $tenant->slug) }}" class="block rounded-lg px-4 py-3 text-sm text-slate-300 hover:bg-slate-800">Branches & Warehouses</a>
                 <a href="{{ route('workspaces.members.index', $tenant->slug) }}" class="block rounded-lg px-4 py-3 text-sm text-slate-300 hover:bg-slate-800">Workspace Members</a>
             @endif
-            <a href="#" class="block rounded-lg px-4 py-3 text-sm text-slate-300 hover:bg-slate-800">Inventory</a>
-            <a href="#" class="block rounded-lg px-4 py-3 text-sm text-slate-300 hover:bg-slate-800">Transactions</a>
-            <a href="#" class="block rounded-lg px-4 py-3 text-sm text-slate-300 hover:bg-slate-800">Reports</a>
-            <a href="#" class="block rounded-lg px-4 py-3 text-sm text-slate-300 hover:bg-slate-800">Settings</a>
+            @if (isset($tenant) && ($isTenantOwner ?? false))
+                <a href="{{ route('workspaces.inventory.index', $tenant->slug) }}" class="block rounded-lg px-4 py-3 text-sm text-slate-300 hover:bg-slate-800">Inventory</a>
+                <a href="{{ route('workspaces.suppliers.index', $tenant->slug) }}" class="block rounded-lg px-4 py-3 text-sm text-slate-300 hover:bg-slate-800">Suppliers</a>
+                <a href="{{ route('workspaces.purchase-orders.index', $tenant->slug) }}" class="block rounded-lg px-4 py-3 text-sm text-slate-300 hover:bg-slate-800">Purchase Orders</a>
+                <a href="{{ route('workspaces.customers.index', $tenant->slug) }}" class="block rounded-lg px-4 py-3 text-sm text-slate-300 hover:bg-slate-800">Customers</a>
+                <a href="{{ route('workspaces.sales-orders.index', $tenant->slug) }}" class="block rounded-lg px-4 py-3 text-sm text-slate-300 hover:bg-slate-800">Sales Orders</a>
+                <a href="{{ route('workspaces.stock-transfers.index', $tenant->slug) }}" class="block rounded-lg px-4 py-3 text-sm text-slate-300 hover:bg-slate-800">Stock Transfers</a>
+                <a href="{{ route('workspaces.stock-adjustments.index', $tenant->slug) }}" class="block rounded-lg px-4 py-3 text-sm text-slate-300 hover:bg-slate-800">Stock Adjustments</a>
+                <a href="{{ route('workspaces.reports.index', $tenant->slug) }}" class="block rounded-lg px-4 py-3 text-sm text-slate-300 hover:bg-slate-800">Reports</a>
+                <a href="{{ route('workspaces.audit-logs.index', $tenant->slug) }}" class="block rounded-lg px-4 py-3 text-sm text-slate-300 hover:bg-slate-800">Audit Logs</a>
+            @else
+                <span class="block rounded-lg px-4 py-3 text-sm text-slate-500">Inventory</span>
+            @endif
         </nav>
     </aside>
 
@@ -42,16 +51,42 @@
             </div>
         </header>
 
-        <section class="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-            @foreach ([['Total Products', '0', 'blue'], ['Total Warehouses', '0', 'violet'], ['Low Stock Items', '0', 'amber'], ['Inventory Value', 'Rp 0', 'emerald']] as $stat)
-                <div class="rounded-xl border border-slate-200 bg-white p-5 shadow-sm"><p class="text-sm text-slate-500">{{ $stat[0] }}</p><p class="mt-3 text-2xl font-bold text-slate-900">{{ $stat[1] }}</p></div>
-            @endforeach
-        </section>
-
-        <section class="mt-6 grid gap-6 lg:grid-cols-2">
-            <div class="rounded-xl border border-slate-200 bg-white p-6 shadow-sm"><h3 class="font-semibold">Recent Stock Movements</h3><p class="mt-4 text-sm text-slate-500">No inventory transactions yet.</p></div>
-            <div class="rounded-xl border border-slate-200 bg-white p-6 shadow-sm"><h3 class="font-semibold">Low Stock Alerts</h3><p class="mt-4 text-sm text-slate-500">No low-stock products.</p></div>
-        </section>
+        @if (! empty($dashboard))
+            <section class="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+                @foreach ([['Total Products', number_format($dashboard['totalProducts'])], ['Total Warehouses', number_format($dashboard['totalWarehouses'])], ['Low Stock Items', number_format($dashboard['lowStockCount'])], ['Inventory Value', 'Rp '.number_format((float) $dashboard['inventoryValue'], 2, ',', '.')], ['Open Purchase Orders', number_format($dashboard['pendingPurchases'])], ['Orders Awaiting Fulfilment', number_format($dashboard['pendingSales'])]] as $stat)
+                    <div class="rounded-xl border border-slate-200 bg-white p-5 shadow-sm"><p class="text-sm text-slate-500">{{ $stat[0] }}</p><p class="mt-3 text-2xl font-bold text-slate-900">{{ $stat[1] }}</p></div>
+                @endforeach
+            </section>
+            <section class="mt-6 grid gap-6 xl:grid-cols-2">
+                <div class="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
+                    <div class="border-b border-slate-100 p-5"><h3 class="font-semibold">Recent Stock Movements</h3></div>
+                    @forelse ($dashboard['recentMovements'] as $movement)
+                        <div class="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 px-5 py-4 last:border-0">
+                            <div><p class="font-medium text-slate-900">{{ $movement->product->name }}</p><p class="mt-1 text-xs text-slate-500">{{ $movement->warehouse->name }} · {{ $movement->location->code }} · {{ $movement->created_at->format('d M Y H:i') }}</p></div>
+                            <span class="text-sm font-semibold {{ $movement->direction === 'in' ? 'text-green-700' : 'text-red-700' }}">{{ $movement->direction === 'in' ? '+' : '−' }}{{ number_format((float) $movement->quantity, 4, ',', '.') }}</span>
+                        </div>
+                    @empty
+                        <p class="p-6 text-sm text-slate-500">No inventory movements yet.</p>
+                    @endforelse
+                </div>
+                <div class="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
+                    <div class="border-b border-slate-100 p-5"><h3 class="font-semibold">Low Stock Alerts</h3><p class="mt-1 text-xs text-slate-500">Products at or below their configured reorder level.</p></div>
+                    @forelse ($dashboard['lowStockProducts'] as $product)
+                        <div class="flex items-center justify-between gap-3 border-b border-slate-100 px-5 py-4 last:border-0"><div><p class="font-medium text-slate-900">{{ $product->name }}</p><p class="mt-1 text-xs text-slate-500">{{ $product->sku }} · Reorder at {{ number_format((float) $product->reorder_level, 4, ',', '.') }}</p></div><span class="text-sm font-semibold text-amber-700">{{ number_format((float) $product->available_quantity, 4, ',', '.') }} on hand</span></div>
+                    @empty
+                        <p class="p-6 text-sm text-slate-500">No products are currently below their reorder level.</p>
+                    @endforelse
+                </div>
+            </section>
+            <section class="mt-6 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+                @foreach ([['Active Suppliers', $dashboard['totalSuppliers']], ['Active Customers', $dashboard['totalCustomers']], ['Inventory Value', 'Rp '.number_format((float) $dashboard['inventoryValue'], 2, ',', '.')]] as $stat)
+                    <div class="rounded-xl border border-slate-200 bg-white p-5 shadow-sm"><p class="text-sm text-slate-500">{{ $stat[0] }}</p><p class="mt-3 text-xl font-bold text-slate-900">{{ $stat[1] }}</p></div>
+                @endforeach
+                <a href="{{ route('workspaces.audit-logs.index', $tenant->slug) }}" class="rounded-xl border border-slate-200 bg-white p-5 shadow-sm"><p class="text-sm text-slate-500">Workspace history</p><p class="mt-3 font-semibold text-blue-700">Open audit logs →</p></a>
+            </section>
+        @else
+            <section class="rounded-xl border border-slate-200 bg-white p-8 shadow-sm"><h3 class="font-semibold text-slate-900">Workspace overview</h3><p class="mt-2 text-sm text-slate-500">Dashboard metrics and inventory management are available to the workspace owner.</p></section>
+        @endif
     </main>
 </div>
 @endsection

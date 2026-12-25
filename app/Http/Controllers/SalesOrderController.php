@@ -1,0 +1,198 @@
+<?php
+
+namespace App\Http\Controllers;
+
+use App\Models\Customer;
+use App\Models\Product;
+use App\Models\SalesOrder;
+use App\Models\SalesOrderItem;
+use App\Models\Tenant;
+use App\Models\Warehouse;
+use App\Models\WarehouseLocation;
+use App\Services\InventoryService;
+use Illuminate\Contracts\View\View;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
+use Illuminate\Validation\Rule;
+
+class SalesOrderController extends Controller
+{
+    public function index(Request $request, Tenant $tenant): View
+    {
+        $orders = $tenant->salesOrders()
+            ->with(['customer', 'warehouse', 'creator'])
+            ->when($request->filled('search'), function ($query) use ($request): void {
+                $search = $request->string('search')->trim()->toString();
+                $query->where(fn ($query) => $query->where('order_number', 'like', "%{$search}%")
+                    ->orWhereHas('customer', fn ($customer) => $customer->where('name', 'like', "%{$search}%")));
+            })
+            ->when($request->filled('status'), fn ($query) => $query->where('status', $request->string('status')->toString()))
+            ->latest()
+            ->paginate(20)
+            ->withQueryString();
+
+        return view('workspaces.sales-orders.index', compact('tenant', 'orders'));
+    }
+
+    public function create(Tenant $tenant): View
+    {
+        $customers = $tenant->customers()->where('status', 'active')->orderBy('name')->get();
+        $warehouses = $tenant->branches()
+            ->with(['warehouses' => fn ($query) => $query->where('status', 'active')->with(['branch', 'locations' => fn ($locations) => $locations->where('status', 'active')->orderBy('code')])])
+            ->get()
+            ->flatMap->warehouses
+            ->values();
+        $locations = $warehouses->flatMap->locations->load('warehouse')->values();
+        $products = $tenant->products()->with('unit')->where('status', 'active')->where('track_inventory', true)->orderBy('name')->get();
+
+        return view('workspaces.sales-orders.create', compact('tenant', 'customers', 'warehouses', 'locations', 'products'));
+    }
+
+    public function store(Request $request, Tenant $tenant): RedirectResponse
+    {
+        $data = $request->validate([
+            'customer_id' => ['required', 'integer', Rule::exists('customers', 'id')->where('tenant_id', $tenant->id)->where('status', 'active')],
+            'warehouse_id' => ['required', 'integer', Rule::exists('warehouses', 'id')->where('tenant_id', $tenant->id)->where('status', 'active')],
+            'location_id' => ['required', 'integer', Rule::exists('warehouse_locations', 'id')->where('tenant_id', $tenant->id)->where('warehouse_id', $request->integer('warehouse_id'))->where('status', 'active')],
+            'tax_amount' => ['nullable', 'numeric', 'min:0', 'max:9999999999999.99'],
+            'discount_amount' => ['nullable', 'numeric', 'min:0', 'max:9999999999999.99'],
+            'notes' => ['nullable', 'string', 'max:4000'],
+            'items' => ['required', 'array', 'min:1', 'max:100'],
+            'items.*.product_id' => ['required', 'integer', Rule::exists('products', 'id')->where('tenant_id', $tenant->id)->where('status', 'active')->where('track_inventory', true)],
+            'items.*.quantity' => ['required', 'numeric', 'gt:0', 'max:999999999999.9999'],
+            'items.*.unit_price' => ['required', 'numeric', 'min:0', 'max:9999999999999.99'],
+        ]);
+
+        $lineItems = [];
+        $subtotalCents = 0;
+
+        foreach ($data['items'] as $item) {
+            $lineTotalCents = (int) round((float) $item['quantity'] * (float) $item['unit_price'] * 100);
+            $subtotalCents += $lineTotalCents;
+            $lineItems[] = [
+                'product_id' => (int) $item['product_id'],
+                'quantity' => number_format((float) $item['quantity'], 4, '.', ''),
+                'unit_price' => number_format((float) $item['unit_price'], 2, '.', ''),
+                'line_total' => number_format($lineTotalCents / 100, 2, '.', ''),
+            ];
+        }
+
+        $taxCents = (int) round((float) ($data['tax_amount'] ?? 0) * 100);
+        $discountCents = (int) round((float) ($data['discount_amount'] ?? 0) * 100);
+
+        if ($discountCents > $subtotalCents + $taxCents) {
+            return back()->withInput()->withErrors(['discount_amount' => 'Discount cannot exceed the order subtotal plus tax.']);
+        }
+
+        $order = DB::transaction(function () use ($data, $lineItems, $subtotalCents, $taxCents, $discountCents, $tenant, $request): SalesOrder {
+            $order = $tenant->salesOrders()->create([
+                'customer_id' => $data['customer_id'],
+                'warehouse_id' => $data['warehouse_id'],
+                'location_id' => $data['location_id'],
+                'created_by' => $request->user()->id,
+                'order_number' => 'SO-TMP-'.Str::upper((string) Str::ulid()),
+                'status' => 'draft',
+                'subtotal' => number_format($subtotalCents / 100, 2, '.', ''),
+                'tax_amount' => number_format($taxCents / 100, 2, '.', ''),
+                'discount_amount' => number_format($discountCents / 100, 2, '.', ''),
+                'total_amount' => number_format(($subtotalCents + $taxCents - $discountCents) / 100, 2, '.', ''),
+                'notes' => $data['notes'] ?? null,
+            ]);
+
+            $order->update([
+                'order_number' => 'SO-'.$order->created_at->format('Ymd').'-'.str_pad((string) $order->id, 8, '0', STR_PAD_LEFT),
+            ]);
+
+            foreach ($lineItems as $item) {
+                $order->items()->create(['tenant_id' => $tenant->id, ...$item]);
+            }
+
+            return $order;
+        });
+
+        return redirect()->route('workspaces.sales-orders.show', [$tenant->slug, $order->id])
+            ->with('status', 'Sales order draft created successfully.');
+    }
+
+    public function show(Tenant $tenant, SalesOrder $salesOrder): View
+    {
+        $salesOrder->load(['customer', 'warehouse', 'location', 'creator', 'items.product.unit']);
+
+        return view('workspaces.sales-orders.show', [
+            'tenant' => $tenant,
+            'order' => $salesOrder,
+        ]);
+    }
+
+    public function confirm(Tenant $tenant, SalesOrder $salesOrder): RedirectResponse
+    {
+        DB::transaction(function () use ($tenant, $salesOrder): void {
+            $order = SalesOrder::query()->where('tenant_id', $tenant->id)->whereKey($salesOrder->id)->lockForUpdate()->firstOrFail();
+            abort_unless($order->status === 'draft' && $order->items()->exists(), 422, 'Only a non-empty draft sales order can be confirmed.');
+            abort_unless(Customer::query()->where('tenant_id', $tenant->id)->whereKey($order->customer_id)->where('status', 'active')->exists(), 422, 'The customer is inactive.');
+            abort_unless(Warehouse::query()->where('tenant_id', $tenant->id)->whereKey($order->warehouse_id)->where('status', 'active')->exists(), 422, 'The source warehouse is inactive.');
+            abort_unless(WarehouseLocation::query()->where('tenant_id', $tenant->id)->where('warehouse_id', $order->warehouse_id)->whereKey($order->location_id)->where('status', 'active')->exists(), 422, 'The source location is inactive.');
+            $order->update(['status' => 'confirmed', 'confirmed_at' => now()]);
+        });
+
+        return redirect()->route('workspaces.sales-orders.show', [$tenant->slug, $salesOrder->id])
+            ->with('status', 'Sales order confirmed.');
+    }
+
+    public function fulfill(Request $request, Tenant $tenant, SalesOrder $salesOrder, InventoryService $inventory): RedirectResponse
+    {
+        DB::transaction(function () use ($request, $tenant, $salesOrder, $inventory): void {
+            $order = SalesOrder::query()->where('tenant_id', $tenant->id)->whereKey($salesOrder->id)->lockForUpdate()->firstOrFail();
+            abort_unless($order->status === 'confirmed', 422, 'Only confirmed sales orders can be fulfilled.');
+
+            $warehouse = Warehouse::query()->where('tenant_id', $tenant->id)->whereKey($order->warehouse_id)->lockForUpdate()->firstOrFail();
+            $location = WarehouseLocation::query()
+                ->where('tenant_id', $tenant->id)
+                ->where('warehouse_id', $warehouse->id)
+                ->whereKey($order->location_id)
+                ->lockForUpdate()
+                ->firstOrFail();
+
+            abort_unless($warehouse->status === 'active' && $location->status === 'active', 422, 'The source warehouse and location must be active.');
+
+            $items = SalesOrderItem::query()
+                ->where('tenant_id', $tenant->id)
+                ->where('sales_order_id', $order->id)
+                ->lockForUpdate()
+                ->get();
+
+            foreach ($items as $item) {
+                $inventory->issue(
+                    $tenant,
+                    $item->product,
+                    $warehouse,
+                    (float) $item->quantity,
+                    $request->user(),
+                    'sale',
+                    $order->order_number,
+                    'Fulfilled sales order '.$order->order_number,
+                    $location,
+                );
+            }
+
+            $order->update(['status' => 'fulfilled', 'fulfilled_at' => now()]);
+        });
+
+        return redirect()->route('workspaces.sales-orders.show', [$tenant->slug, $salesOrder->id])
+            ->with('status', 'Sales order fulfilled and stock issued.');
+    }
+
+    public function cancel(Tenant $tenant, SalesOrder $salesOrder): RedirectResponse
+    {
+        DB::transaction(function () use ($tenant, $salesOrder): void {
+            $order = SalesOrder::query()->where('tenant_id', $tenant->id)->whereKey($salesOrder->id)->lockForUpdate()->firstOrFail();
+            abort_unless(in_array($order->status, ['draft', 'confirmed'], true), 422, 'This sales order cannot be cancelled.');
+            $order->update(['status' => 'cancelled']);
+        });
+
+        return redirect()->route('workspaces.sales-orders.show', [$tenant->slug, $salesOrder->id])
+            ->with('status', 'Sales order cancelled.');
+    }
+}

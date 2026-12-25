@@ -17,7 +17,7 @@ class WarehouseController extends Controller
         return view('workspaces.warehouses.index', [
             'tenant' => $tenant,
             'branch' => $branch,
-            'warehouses' => $branch->warehouses()->orderBy('name')->get(),
+            'warehouses' => $branch->warehouses()->withCount('locations')->orderBy('name')->get(),
         ]);
     }
 
@@ -52,6 +52,13 @@ class WarehouseController extends Controller
 
     public function destroy(Tenant $tenant, Branch $branch, Warehouse $warehouse): RedirectResponse
     {
+        abort_if(
+            $warehouse->purchaseOrders()->exists() || $warehouse->salesOrders()->exists() || $warehouse->outgoingTransfers()->exists() || $warehouse->incomingTransfers()->exists() || $warehouse->stockAdjustments()->exists() || $warehouse->locations()->where(fn ($query) => $query->whereHas('stocks')->orWhereHas('movements'))->exists(),
+            422,
+            'This warehouse contains inventory records and cannot be deleted.',
+        );
+
+        $warehouse->locations()->delete();
         $warehouse->delete();
 
         return redirect()->route('workspaces.branches.warehouses.index', [$tenant->slug, $branch->id])

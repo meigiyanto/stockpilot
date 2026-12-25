@@ -1,0 +1,98 @@
+<?php
+
+namespace App\Http\Controllers;
+
+use App\Models\Branch;
+use App\Models\Tenant;
+use App\Models\Warehouse;
+use App\Models\WarehouseLocation;
+use Illuminate\Contracts\View\View;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+use Illuminate\Validation\Rule;
+
+class WarehouseLocationController extends Controller
+{
+    public function index(Tenant $tenant, Branch $branch, Warehouse $warehouse): View
+    {
+        return view('workspaces.warehouse-locations.index', [
+            'tenant' => $tenant,
+            'branch' => $branch,
+            'warehouse' => $warehouse,
+            'locations' => $warehouse->locations()->orderBy('zone')->orderBy('aisle')->orderBy('rack')->orderBy('bin')->orderBy('name')->get(),
+        ]);
+    }
+
+    public function create(Tenant $tenant, Branch $branch, Warehouse $warehouse): View
+    {
+        return view('workspaces.warehouse-locations.create', compact('tenant', 'branch', 'warehouse'));
+    }
+
+    public function store(Request $request, Tenant $tenant, Branch $branch, Warehouse $warehouse): RedirectResponse
+    {
+        $warehouse->locations()->create([
+            ...$this->validatedData($request, $tenant, $warehouse),
+            'tenant_id' => $tenant->id,
+        ]);
+
+        return redirect()->route('workspaces.branches.warehouses.locations.index', [$tenant->slug, $branch->id, $warehouse->id])
+            ->with('status', 'Warehouse location created successfully.');
+    }
+
+    public function edit(Tenant $tenant, Branch $branch, Warehouse $warehouse, WarehouseLocation $location): View
+    {
+        return view('workspaces.warehouse-locations.edit', compact('tenant', 'branch', 'warehouse', 'location'));
+    }
+
+    public function update(Request $request, Tenant $tenant, Branch $branch, Warehouse $warehouse, WarehouseLocation $location): RedirectResponse
+    {
+        $data = $this->validatedData($request, $tenant, $warehouse, $location);
+
+        if ($location->code === 'DEFAULT') {
+            $data['code'] = 'DEFAULT';
+            $data['status'] = 'active';
+        }
+
+        $location->update($data);
+
+        return redirect()->route('workspaces.branches.warehouses.locations.index', [$tenant->slug, $branch->id, $warehouse->id])
+            ->with('status', 'Warehouse location updated successfully.');
+    }
+
+    public function destroy(Tenant $tenant, Branch $branch, Warehouse $warehouse, WarehouseLocation $location): RedirectResponse
+    {
+        abort_if($location->code === 'DEFAULT', 422, 'The default storage location cannot be deleted.');
+        abort_if($location->stocks()->exists() || $location->movements()->exists() || $location->purchaseOrders()->exists() || $location->salesOrders()->exists() || $location->sourceTransfers()->exists() || $location->destinationTransfers()->exists() || $location->stockAdjustments()->exists(), 422, 'This location has inventory history and cannot be deleted. Set it to inactive instead.');
+
+        $location->delete();
+
+        return redirect()->route('workspaces.branches.warehouses.locations.index', [$tenant->slug, $branch->id, $warehouse->id])
+            ->with('status', 'Warehouse location deleted successfully.');
+    }
+
+    private function validatedData(Request $request, Tenant $tenant, Warehouse $warehouse, ?WarehouseLocation $location = null): array
+    {
+        $isDefault = $location?->code === 'DEFAULT';
+
+        return $request->validate([
+            'code' => [
+                'required',
+                'string',
+                'max:32',
+                'alpha_dash',
+                $isDefault ? Rule::in(['DEFAULT']) : 'not_in:DEFAULT',
+                Rule::unique('warehouse_locations')
+                    ->where('tenant_id', $tenant->id)
+                    ->where('warehouse_id', $warehouse->id)
+                    ->ignore($location),
+            ],
+            'name' => ['required', 'string', 'max:120'],
+            'zone' => ['nullable', 'string', 'max:60'],
+            'aisle' => ['nullable', 'string', 'max:60'],
+            'rack' => ['nullable', 'string', 'max:60'],
+            'bin' => ['nullable', 'string', 'max:60'],
+            'notes' => ['nullable', 'string', 'max:2000'],
+            'status' => [$isDefault ? Rule::in(['active']) : Rule::in(['active', 'inactive'])],
+        ]);
+    }
+}
