@@ -168,7 +168,7 @@ class BillingController extends Controller
 
     public function cancel(Tenant $tenant): RedirectResponse
     {
-        $cancelledImmediately = DB::transaction(function () use ($tenant): bool {
+        $cancellationResult = DB::transaction(function () use ($tenant): string {
             Tenant::query()->whereKey($tenant->id)->lockForUpdate()->firstOrFail();
             $subscriptions = $tenant->subscriptions()
                 ->where('status', 'active')
@@ -196,7 +196,7 @@ class BillingController extends Controller
 
             if (! $currentSubscription) {
                 abort_if($futureSubscriptions->isEmpty(), 404);
-                return true;
+                return 'upcoming_cancelled';
             }
 
             if ($currentSubscription->ends_at === null) {
@@ -207,16 +207,22 @@ class BillingController extends Controller
                     'cancel_at_period_end' => false,
                 ]);
 
-                return true;
+                return $futureSubscriptions->isNotEmpty() ? 'immediate_with_future_cancelled' : 'immediate';
             }
 
             $currentSubscription->update(['cancel_at_period_end' => true]);
 
-            return false;
+            return $futureSubscriptions->isNotEmpty() ? 'scheduled_with_future_cancelled' : 'scheduled';
         });
 
         return redirect()->route('workspaces.billing.index', $tenant->slug)
-            ->with('status', $cancelledImmediately ? 'The Free subscription has been cancelled.' : 'Subscription cancellation has been scheduled for the end of the billing period.');
+            ->with('status', match ($cancellationResult) {
+                'upcoming_cancelled' => 'The upcoming subscription period has been cancelled.',
+                'immediate' => 'The Free subscription has been cancelled.',
+                'immediate_with_future_cancelled' => 'The Free subscription and its upcoming renewal have been cancelled.',
+                'scheduled_with_future_cancelled' => 'Cancellation is scheduled for the end of the current period, and the upcoming renewal has been cancelled.',
+                default => 'Subscription cancellation has been scheduled for the end of the billing period.',
+            });
     }
 
 }
