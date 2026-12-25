@@ -11,6 +11,7 @@ use App\Models\Warehouse;
 use App\Models\WarehouseLocation;
 use App\Services\InventoryService;
 use App\Support\DecimalMath;
+use Brick\Math\BigInteger;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -68,7 +69,7 @@ class SalesOrderController extends Controller
         ]);
 
         $lineItems = [];
-        $subtotalCents = 0;
+        $subtotalCents = BigInteger::zero()
 
         try {
             foreach ($data['items'] as $item) {
@@ -86,11 +87,11 @@ class SalesOrderController extends Controller
             $discountCents = DecimalMath::toScaledUnits($data['discount_amount'] ?? '0', 2, '9999999999999');
             $grossCents = DecimalMath::addMoney($subtotalCents, $taxCents);
 
-            if ($discountCents > $grossCents) {
+            if ($discountCents->compareTo($grossCents) > 0) {
                 return back()->withInput()->withErrors(['discount_amount' => 'Discount cannot exceed the order subtotal plus tax.']);
             }
 
-            $totalCents = $grossCents - $discountCents;
+            $totalCents = $grossCents->minus($discountCents);
         } catch (OverflowException) {
             return back()->withInput()->withErrors(['items' => 'The order amount exceeds the supported monetary limit. Reduce the quantities or prices.']);
         }
