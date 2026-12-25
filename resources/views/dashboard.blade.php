@@ -50,7 +50,7 @@
             </div>
         </header>
 
-        @if ($dashboard)
+        @if (! empty($dashboard))
             <section class="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
                 @foreach ([['Total Products', number_format($dashboard['totalProducts'])], ['Total Warehouses', number_format($dashboard['totalWarehouses'])], ['Low Stock Items', number_format($dashboard['lowStockCount'])], ['Inventory Value', 'Rp '.number_format((float) $dashboard['inventoryValue'], 2, ',', '.')], ['Open Purchase Orders', number_format($dashboard['pendingPurchases'])], ['Orders Awaiting Fulfilment', number_format($dashboard['pendingSales'])]] as $stat)
                     <div class="rounded-xl border border-slate-200 bg-white p-5 shadow-sm"><p class="text-sm text-slate-500">{{ $stat[0] }}</p><p class="mt-3 text-2xl font-bold text-slate-900">{{ $stat[1] }}</p></div>
