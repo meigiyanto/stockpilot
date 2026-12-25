@@ -27,7 +27,7 @@ Register the notification endpoint as `https://your-domain.example/webhooks/midt
 
 | Midtrans notification | Application payment status | Subscription effect |
 | --- | --- | --- |
-| `settlement` | `paid` | Activates the pending subscription |
+| `settlement` | `paid` | Activates the paid period now or schedules it after existing prepaid periods |
 | `capture` with fraud status `accept` | `paid` | Activates the pending subscription |
 | `capture` with fraud status `challenge` | `pending` | No activation |
 | `pending` | `pending` | No activation |
