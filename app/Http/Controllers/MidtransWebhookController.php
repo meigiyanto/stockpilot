@@ -23,6 +23,7 @@ class MidtransWebhookController extends Controller
             'settlement_time' => ['nullable', 'string', 'max:40'],
             'transaction_time' => ['nullable', 'string', 'max:40'],
             'currency' => ['nullable', 'string', 'size:3'],
+            'bank_confirmed_at' => ['nullable', 'string', 'max:40'],
         ]);
 
         $payment = $midtrans->handleNotification($notification);
