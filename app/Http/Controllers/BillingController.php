@@ -59,7 +59,9 @@ class BillingController extends Controller
         }
 
         if ($amount === 0) {
-            DB::transaction(function () use ($tenant, $plan, $data): void {
+            DB::transaction(function () use ($tenant, $plan, $data, $amount): void {
+                $lockedPlan = SubscriptionPlan::query()->whereKey($plan->id)->lockForUpdate()->firstOrFail();
+                abort_unless($lockedPlan->is_active && ($data['billing_cycle'] === 'yearly' ? $lockedPlan->yearly_price : $lockedPlan->monthly_price) === 0, 409, 'The selected plan is no longer available at this price.');
                 Tenant::query()->whereKey($tenant->id)->lockForUpdate()->firstOrFail();
                 abort_if($tenant->subscriptions()->where('status', 'pending')->lockForUpdate()->exists(), 409, 'A payment is already awaiting completion.');
                 $tenant->subscriptions()->where('status', 'active')->lockForUpdate()->get()->each(function (Subscription $current): void {
@@ -67,7 +69,7 @@ class BillingController extends Controller
                 });
 
                 $tenant->subscriptions()->create([
-                    'subscription_plan_id' => $plan->id,
+                    'subscription_plan_id' => $lockedPlan->id,
                     'status' => 'active',
                     'billing_cycle' => $data['billing_cycle'],
                     'starts_at' => now(),
@@ -79,12 +81,15 @@ class BillingController extends Controller
         }
 
         [$subscription, $payment] = DB::transaction(function () use ($tenant, $plan, $data, $amount): array {
+            $lockedPlan = SubscriptionPlan::query()->whereKey($plan->id)->lockForUpdate()->firstOrFail();
+            $lockedAmount = $data['billing_cycle'] === 'yearly' ? $lockedPlan->yearly_price : $lockedPlan->monthly_price;
+            abort_unless($lockedPlan->is_active && $lockedAmount === $amount, 409, 'The selected plan is no longer available at this price.');
             Tenant::query()->whereKey($tenant->id)->lockForUpdate()->firstOrFail();
 
             abort_if($tenant->subscriptions()->where('status', 'pending')->lockForUpdate()->exists(), 409, 'A payment is already awaiting completion. Complete or wait for it to expire before choosing another plan.');
 
             $subscription = $tenant->subscriptions()->create([
-                'subscription_plan_id' => $plan->id,
+                'subscription_plan_id' => $lockedPlan->id,
                 'status' => 'pending',
                 'billing_cycle' => $data['billing_cycle'],
                 'provider' => 'midtrans',
@@ -95,7 +100,7 @@ class BillingController extends Controller
                 'order_id' => 'SP-'.$tenant->id.'-'.Str::upper((string) Str::ulid()),
                 'provider' => 'midtrans',
                 'amount' => $amount,
-                'currency' => $plan->currency,
+                'currency' => $lockedPlan->currency,
                 'status' => 'pending',
                 'expired_at' => now()->addDay(),
             ]);
