@@ -96,6 +96,13 @@ class PurchaseOrderController extends Controller
         }
 
         $order = DB::transaction(function () use ($data, $lineItems, $subtotalCents, $taxCents, $discountCents, $totalCents, $tenant, $request): PurchaseOrder {
+            $warehouse = Warehouse::query()->where('tenant_id', $tenant->id)->whereKey($data['warehouse_id'])->lockForUpdate()->firstOrFail();
+            abort_unless($warehouse->status === 'active', 422, 'The destination warehouse is inactive.');
+            $location = WarehouseLocation::query()->where('tenant_id', $tenant->id)->where('warehouse_id', $warehouse->id)->whereKey($data['location_id'])->lockForUpdate()->firstOrFail();
+            abort_unless($location->status === 'active', 422, 'The destination location is inactive.');
+            $supplier = Supplier::query()->where('tenant_id', $tenant->id)->whereKey($data['supplier_id'])->lockForUpdate()->firstOrFail();
+            abort_unless($supplier->status === 'active', 422, 'The supplier is inactive.');
+
             $order = $tenant->purchaseOrders()->create([
                 'supplier_id' => $data['supplier_id'],
                 'warehouse_id' => $data['warehouse_id'],
