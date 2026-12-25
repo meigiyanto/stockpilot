@@ -24,37 +24,42 @@ return new class extends Migration
             $table->unsignedBigInteger('location_id')->nullable()->after('warehouse_id');
         });
 
-        DB::table('warehouses')->orderBy('id')->get(['id', 'tenant_id'])->each(function ($warehouse): void {
-            $locationId = DB::table('warehouse_locations')
-                ->where('tenant_id', $warehouse->tenant_id)
-                ->where('warehouse_id', $warehouse->id)
-                ->where('code', 'DEFAULT')
-                ->value('id');
+        DB::table('warehouses')
+            ->select(['id', 'tenant_id'])
+            ->orderBy('id')
+            ->chunkById(100, function ($warehouses): void {
+                foreach ($warehouses as $warehouse) {
+                    $locationId = DB::table('warehouse_locations')
+                        ->where('tenant_id', $warehouse->tenant_id)
+                        ->where('warehouse_id', $warehouse->id)
+                        ->where('code', 'DEFAULT')
+                        ->value('id');
 
-            if (! $locationId) {
-                $locationId = DB::table('warehouse_locations')->insertGetId([
-                    'tenant_id' => $warehouse->tenant_id,
-                    'warehouse_id' => $warehouse->id,
-                    'code' => 'DEFAULT',
-                    'name' => 'Default storage location',
-                    'status' => 'active',
-                    'created_at' => now(),
-                    'updated_at' => now(),
-                ]);
-            }
+                    if (! $locationId) {
+                        $locationId = DB::table('warehouse_locations')->insertGetId([
+                            'tenant_id' => $warehouse->tenant_id,
+                            'warehouse_id' => $warehouse->id,
+                            'code' => 'DEFAULT',
+                            'name' => 'Default storage location',
+                            'status' => 'active',
+                            'created_at' => now(),
+                            'updated_at' => now(),
+                        ]);
+                    }
 
-            DB::table('inventory_stocks')
-                ->where('tenant_id', $warehouse->tenant_id)
-                ->where('warehouse_id', $warehouse->id)
-                ->whereNull('location_id')
-                ->update(['location_id' => $locationId]);
+                    DB::table('inventory_stocks')
+                        ->where('tenant_id', $warehouse->tenant_id)
+                        ->where('warehouse_id', $warehouse->id)
+                        ->whereNull('location_id')
+                        ->update(['location_id' => $locationId]);
 
-            DB::table('stock_movements')
-                ->where('tenant_id', $warehouse->tenant_id)
-                ->where('warehouse_id', $warehouse->id)
-                ->whereNull('location_id')
-                ->update(['location_id' => $locationId]);
-        });
+                    DB::table('stock_movements')
+                        ->where('tenant_id', $warehouse->tenant_id)
+                        ->where('warehouse_id', $warehouse->id)
+                        ->whereNull('location_id')
+                        ->update(['location_id' => $locationId]);
+                }
+            });
 
         Schema::table('inventory_stocks', function (Blueprint $table) {
             $table->unsignedBigInteger('location_id')->nullable(false)->change();
