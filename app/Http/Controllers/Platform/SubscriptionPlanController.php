@@ -65,7 +65,7 @@ class SubscriptionPlanController extends Controller
             'name' => ['required', 'string', 'max:120'],
             'slug' => ['required', 'string', 'max:120', 'alpha_dash', Rule::unique('subscription_plans', 'slug')->ignore($plan)],
             'description' => ['nullable', 'string', 'max:2000'],
-            'currency' => ['required', 'string', 'size:3', 'uppercase'],
+            'currency' => ['required', Rule::in(['IDR'])],
             'monthly_price' => ['required', 'integer', 'min:0', 'max:999999999999'],
             'yearly_price' => ['nullable', 'integer', 'min:0', 'max:999999999999'],
             'max_users' => ['nullable', 'integer', 'min:1', 'max:1000000'],
