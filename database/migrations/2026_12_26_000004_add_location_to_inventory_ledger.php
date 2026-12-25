@@ -56,6 +56,10 @@ return new class extends Migration
                 ['tenant_id', 'product_id', 'warehouse_id', 'location_id'],
                 'inventory_stocks_product_warehouse_location_unique'
             );
+            $table->index(
+                ['tenant_id', 'warehouse_id', 'location_id'],
+                'inventory_stocks_location_reference_index'
+            );
             $table->foreign(['tenant_id', 'warehouse_id', 'location_id'])
                 ->references(['tenant_id', 'warehouse_id', 'id'])
                 ->on('warehouse_locations')
@@ -67,6 +71,10 @@ return new class extends Migration
             $table->index(
                 ['tenant_id', 'product_id', 'warehouse_id', 'location_id', 'created_at'],
                 'stock_movements_location_history_index'
+            );
+            $table->index(
+                ['tenant_id', 'warehouse_id', 'location_id'],
+                'stock_movements_location_reference_index'
             );
             $table->foreign(['tenant_id', 'warehouse_id', 'location_id'])
                 ->references(['tenant_id', 'warehouse_id', 'id'])
@@ -80,12 +88,14 @@ return new class extends Migration
         Schema::table('stock_movements', function (Blueprint $table) {
             $table->dropForeign(['tenant_id', 'warehouse_id', 'location_id']);
             $table->dropIndex('stock_movements_location_history_index');
+            $table->dropIndex('stock_movements_location_reference_index');
             $table->dropColumn('location_id');
         });
 
         Schema::table('inventory_stocks', function (Blueprint $table) {
             $table->dropForeign(['tenant_id', 'warehouse_id', 'location_id']);
             $table->dropUnique('inventory_stocks_product_warehouse_location_unique');
+            $table->dropIndex('inventory_stocks_location_reference_index');
             $table->dropColumn('location_id');
             $table->unique(
                 ['tenant_id', 'product_id', 'warehouse_id'],
