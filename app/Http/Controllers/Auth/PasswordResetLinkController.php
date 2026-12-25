@@ -20,7 +20,7 @@ class PasswordResetLinkController extends Controller
         $validated = $request->validate(['email' => ['required', 'email']]);
         $validated['email'] = strtolower(trim($validated['email']));
 
-        $status = Password::sendResetLink($validated);
+        Password::sendResetLink($validated);
 
         return back()->with('status', 'If an account exists for that email, a password reset link has been sent.');
     }
