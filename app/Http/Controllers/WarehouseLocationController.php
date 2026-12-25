@@ -46,7 +46,14 @@ class WarehouseLocationController extends Controller
 
     public function update(Request $request, Tenant $tenant, Branch $branch, Warehouse $warehouse, WarehouseLocation $location): RedirectResponse
     {
-        $location->update($this->validatedData($request, $tenant, $warehouse, $location));
+        $data = $this->validatedData($request, $tenant, $warehouse, $location);
+
+        if ($location->code === 'DEFAULT') {
+            $data['code'] = 'DEFAULT';
+            $data['status'] = 'active';
+        }
+
+        $location->update($data);
 
         return redirect()->route('workspaces.branches.warehouses.locations.index', [$tenant->slug, $branch->id, $warehouse->id])
             ->with('status', 'Warehouse location updated successfully.');
@@ -54,6 +61,9 @@ class WarehouseLocationController extends Controller
 
     public function destroy(Tenant $tenant, Branch $branch, Warehouse $warehouse, WarehouseLocation $location): RedirectResponse
     {
+        abort_if($location->code === 'DEFAULT', 422, 'The default storage location cannot be deleted.');
+        abort_if($location->stocks()->exists() || $location->movements()->exists(), 422, 'This location has inventory history and cannot be deleted. Set it to inactive instead.');
+
         $location->delete();
 
         return redirect()->route('workspaces.branches.warehouses.locations.index', [$tenant->slug, $branch->id, $warehouse->id])
@@ -62,12 +72,15 @@ class WarehouseLocationController extends Controller
 
     private function validatedData(Request $request, Tenant $tenant, Warehouse $warehouse, ?WarehouseLocation $location = null): array
     {
+        $isDefault = $location?->code === 'DEFAULT';
+
         return $request->validate([
             'code' => [
                 'required',
                 'string',
                 'max:32',
                 'alpha_dash',
+                $isDefault ? Rule::in(['DEFAULT']) : 'not_in:DEFAULT',
                 Rule::unique('warehouse_locations')
                     ->where('tenant_id', $tenant->id)
                     ->where('warehouse_id', $warehouse->id)
@@ -79,7 +92,7 @@ class WarehouseLocationController extends Controller
             'rack' => ['nullable', 'string', 'max:60'],
             'bin' => ['nullable', 'string', 'max:60'],
             'notes' => ['nullable', 'string', 'max:2000'],
-            'status' => ['required', Rule::in(['active', 'inactive'])],
+            'status' => [$isDefault ? Rule::in(['active']) : Rule::in(['active', 'inactive'])],
         ]);
     }
 }
