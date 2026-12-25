@@ -41,4 +41,14 @@ class WarehouseLocation extends Model
     {
         return $this->hasMany(SalesOrder::class, 'location_id');
     }
+
+    public function sourceTransfers(): HasMany
+    {
+        return $this->hasMany(StockTransfer::class, 'source_location_id');
+    }
+
+    public function destinationTransfers(): HasMany
+    {
+        return $this->hasMany(StockTransfer::class, 'destination_location_id');
+    }
 }
