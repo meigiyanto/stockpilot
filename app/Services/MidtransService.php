@@ -100,7 +100,7 @@ class MidtransService
                 throw new HttpException(422, 'Payment amount does not match the invoice.');
             }
 
-            if ($payment->status === 'paid') {
+            if ($payment->status === 'paid' && ! in_array($notification['transaction_status'], ['refund', 'partial_refund'], true)) {
                 return $payment;
             }
 
@@ -140,13 +140,13 @@ class MidtransService
                 $tenant = Tenant::query()->whereKey($payment->tenant_id)->lockForUpdate()->firstOrFail();
                 $current = $tenant->subscriptions()
                     ->where('status', 'active')
-                    ->whereKeyNot($subscription->id)
+                    ->where('id', '<>', $subscription->id)
                     ->lockForUpdate()
                     ->get();
 
                 $startsAt = now();
                 foreach ($current as $activeSubscription) {
-                    if ($activeSubscription->plan_id === $subscription->subscription_plan_id
+                    if ((int) $activeSubscription->subscription_plan_id === (int) $subscription->subscription_plan_id
                         && $activeSubscription->ends_at
                         && $activeSubscription->ends_at->isFuture()) {
                         $startsAt = $activeSubscription->ends_at->copy();
