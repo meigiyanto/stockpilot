@@ -131,6 +131,9 @@ class PurchaseOrderController extends Controller
         DB::transaction(function () use ($tenant, $purchaseOrder): void {
             $order = PurchaseOrder::query()->where('tenant_id', $tenant->id)->whereKey($purchaseOrder->id)->lockForUpdate()->firstOrFail();
             abort_unless($order->status === 'draft' && $order->items()->exists(), 422, 'Only a non-empty draft order can be marked as ordered.');
+            abort_unless(Supplier::query()->where('tenant_id', $tenant->id)->whereKey($order->supplier_id)->where('status', 'active')->exists(), 422, 'The supplier is inactive.');
+            abort_unless(Warehouse::query()->where('tenant_id', $tenant->id)->whereKey($order->warehouse_id)->where('status', 'active')->exists(), 422, 'The destination warehouse is inactive.');
+            abort_unless(WarehouseLocation::query()->where('tenant_id', $tenant->id)->where('warehouse_id', $order->warehouse_id)->whereKey($order->location_id)->where('status', 'active')->exists(), 422, 'The destination location is inactive.');
             $order->update(['status' => 'ordered', 'ordered_at' => now()]);
         });
 
