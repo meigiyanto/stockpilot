@@ -62,4 +62,14 @@ class Warehouse extends Model
     {
         return $this->hasMany(SalesOrder::class);
     }
+
+    public function outgoingTransfers(): HasMany
+    {
+        return $this->hasMany(StockTransfer::class, 'source_warehouse_id');
+    }
+
+    public function incomingTransfers(): HasMany
+    {
+        return $this->hasMany(StockTransfer::class, 'destination_warehouse_id');
+    }
 }
