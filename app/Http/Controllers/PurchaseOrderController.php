@@ -76,14 +76,14 @@ class PurchaseOrderController extends Controller
                 $subtotalCents = DecimalMath::addMoney($subtotalCents, $lineTotalCents);
                 $lineItems[] = [
                     'product_id' => (int) $item['product_id'],
-                    'quantity' => DecimalMath::format(DecimalMath::toScaledUnits($item['quantity'], 4, 999999999999), 4),
-                    'unit_cost' => DecimalMath::format(DecimalMath::toScaledUnits($item['unit_cost'], 2, 9999999999999), 2),
+                    'quantity' => DecimalMath::format(DecimalMath::toScaledUnits($item['quantity'], 4, '999999999999'), 4),
+                    'unit_cost' => DecimalMath::format(DecimalMath::toScaledUnits($item['unit_cost'], 2, '9999999999999'), 2),
                     'line_total' => DecimalMath::format($lineTotalCents, 2),
                 ];
             }
 
-            $taxCents = DecimalMath::toScaledUnits($data['tax_amount'] ?? '0', 2, 9999999999999);
-            $discountCents = DecimalMath::toScaledUnits($data['discount_amount'] ?? '0', 2, 9999999999999);
+            $taxCents = DecimalMath::toScaledUnits($data['tax_amount'] ?? '0', 2, '9999999999999');
+            $discountCents = DecimalMath::toScaledUnits($data['discount_amount'] ?? '0', 2, '9999999999999');
             $grossCents = DecimalMath::addMoney($subtotalCents, $taxCents);
 
             if ($discountCents > $grossCents) {
@@ -165,7 +165,7 @@ class PurchaseOrderController extends Controller
             'received_quantities.*' => ['required', 'numeric', 'decimal:0,4', 'min:0', 'max:999999999999.9999'],
         ]);
 
-        if (collect($data['received_quantities'])->every(fn ($quantity) => DecimalMath::toScaledUnits($quantity, 4, 999999999999) <= 0)) {
+        if (collect($data['received_quantities'])->every(fn ($quantity) => DecimalMath::toScaledUnits($quantity, 4, '999999999999') <= 0)) {
             return back()->withInput()->withErrors(['received_quantities' => 'Enter at least one quantity to receive.']);
         }
 
@@ -187,7 +187,7 @@ class PurchaseOrderController extends Controller
                 ->firstOrFail();
 
             foreach ($data['received_quantities'] as $itemId => $quantity) {
-                $quantityUnits = DecimalMath::toScaledUnits($quantity, 4, 999999999999);
+                $quantityUnits = DecimalMath::toScaledUnits($quantity, 4, '999999999999');
                 if ($quantityUnits <= 0) {
                     continue;
                 }
@@ -199,8 +199,8 @@ class PurchaseOrderController extends Controller
                     ->lockForUpdate()
                     ->firstOrFail();
 
-                $orderedUnits = DecimalMath::toScaledUnits((string) $item->quantity, 4, 999999999999);
-                $receivedUnits = DecimalMath::toScaledUnits((string) $item->received_quantity, 4, 999999999999);
+                $orderedUnits = DecimalMath::toScaledUnits((string) $item->quantity, 4, '999999999999');
+                $receivedUnits = DecimalMath::toScaledUnits((string) $item->received_quantity, 4, '999999999999');
                 $remainingUnits = $orderedUnits - $receivedUnits;
                 abort_if($quantityUnits > $remainingUnits, 422, 'Received quantity cannot exceed the outstanding quantity for '.$item->product()->value('name').'.');
 
@@ -221,7 +221,7 @@ class PurchaseOrderController extends Controller
             }
 
             $allReceived = $order->items()->get()->every(
-                fn (PurchaseOrderItem $item): bool => DecimalMath::toScaledUnits((string) $item->received_quantity, 4, 999999999999) >= DecimalMath::toScaledUnits((string) $item->quantity, 4, 999999999999)
+                fn (PurchaseOrderItem $item): bool => DecimalMath::toScaledUnits((string) $item->received_quantity, 4, '999999999999') >= DecimalMath::toScaledUnits((string) $item->quantity, 4, '999999999999')
             );
 
             $order->update(['status' => $allReceived ? 'received' : 'partially_received']);
