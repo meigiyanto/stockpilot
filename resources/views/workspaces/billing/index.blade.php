@@ -11,7 +11,7 @@
         <h2 class="font-semibold text-slate-900">Current subscription</h2>
         @if ($subscription)
             <div class="mt-4 flex flex-wrap items-start justify-between gap-4">
-                <div><p class="text-xl font-bold">{{ $subscription->plan->name }}</p><p class="mt-1 text-sm text-slate-500">{{ ucfirst($subscription->billing_cycle) }} · Active since {{ $subscription->starts_at?->format('d M Y') ?: '—' }}</p><p class="mt-1 text-sm text-slate-500">{{ $subscription->ends_at ? 'Current period ends '.$subscription->ends_at->format('d M Y') : 'No scheduled expiration' }}</p>@if ($subscription->cancel_at_period_end)<p class="mt-2 text-sm font-medium text-amber-700">Cancellation is scheduled for the end of this period.</p>@endif</div>
+                <div><p class="text-xl font-bold">{{ $subscription->plan->name }}</p><p class="mt-1 text-sm text-slate-500">{{ ucfirst($subscription->billing_cycle) }} · Active since {{ $subscription->starts_at?->timezone(config('app.business_timezone'))->format('d M Y') ?: '—' }}</p><p class="mt-1 text-sm text-slate-500">{{ $subscription->ends_at ? 'Current period ends '.$subscription->ends_at->timezone(config('app.business_timezone'))->format('d M Y') : 'No scheduled expiration' }}</p>@if ($subscription->cancel_at_period_end)<p class="mt-2 text-sm font-medium text-amber-700">Cancellation is scheduled for the end of this period.</p>@endif</div>
                 @if (! $subscription->cancel_at_period_end)
                     <form method="POST" action="{{ route('workspaces.billing.cancel', $tenant->slug) }}" onsubmit="return confirm('Schedule cancellation at the end of the current subscription period?')">@csrf<button class="rounded-lg border border-red-200 px-4 py-2 text-sm text-red-600">Cancel subscription</button></form>
                 @endif
@@ -29,7 +29,7 @@
         </section>
     @endif
     <section class="mb-8">
-        <h2 class="mb-4 text-lg font-semibold text-slate-900">Available plans</h2>
+        <h2 class="mb-1 text-lg font-semibold text-slate-900">Available plans</h2><p class="mb-4 text-sm text-slate-500">Subscriptions are manually renewed. Switching to Free immediately ends paid access without a prorated refund; use Cancel subscription to keep access until the current period ends.</p>
         <div class="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
             @forelse ($plans as $plan)
                 <article class="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
@@ -47,7 +47,7 @@
         </div>
     </section>
     <section class="overflow-x-auto rounded-xl border border-slate-200 bg-white shadow-sm"><div class="border-b border-slate-100 p-5"><h2 class="font-semibold text-slate-900">Payment history</h2></div><table class="w-full min-w-[640px] text-left text-sm"><thead class="bg-slate-50 text-xs uppercase text-slate-500"><tr><th class="px-5 py-3">Order ID</th><th class="px-5 py-3">Created</th><th class="px-5 py-3">Amount</th><th class="px-5 py-3">Status</th><th class="px-5 py-3">Provider</th></tr></thead><tbody class="divide-y divide-slate-100">
-    @forelse ($payments as $payment)<tr><td class="px-5 py-4 font-mono text-xs">{{ $payment->order_id }}</td><td class="px-5 py-4">{{ $payment->created_at->format('d M Y H:i') }}</td><td class="px-5 py-4">{{ $payment->currency }} {{ number_format($payment->amount) }}</td><td class="px-5 py-4">{{ str($payment->status)->headline() }}</td><td class="px-5 py-4">{{ ucfirst($payment->provider) }}</td></tr>@empty<tr><td colspan="5" class="px-5 py-8 text-center text-slate-500">No payments yet.</td></tr>@endforelse
+    @forelse ($payments as $payment)<tr><td class="px-5 py-4 font-mono text-xs">{{ $payment->order_id }}</td><td class="px-5 py-4">{{ $payment->created_at->timezone(config('app.business_timezone'))->format('d M Y H:i') }}</td><td class="px-5 py-4">{{ $payment->currency }} {{ number_format($payment->amount) }}</td><td class="px-5 py-4">{{ str($payment->status)->headline() }}</td><td class="px-5 py-4">{{ ucfirst($payment->provider) }}</td></tr>@empty<tr><td colspan="5" class="px-5 py-8 text-center text-slate-500">No payments yet.</td></tr>@endforelse
     </tbody></table></section>
 </div>
 @endsection
