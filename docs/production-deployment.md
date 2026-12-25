@@ -127,6 +127,7 @@ Start with sandbox credentials and a separate non-production environment. Confir
 - Monitor HTTP 5xx rates, PHP-FPM health, database capacity/locks, disk space, scheduler execution, queue failures, and payment webhook failures.
 - Run `php artisan inventory:reconcile` periodically and after inventory migrations. This read-only command compares stock balances with the movement ledger; investigate discrepancies and record approved corrective movements rather than editing balances directly.
 - Rotate logs and restrict access to logs containing email addresses, IP addresses, or provider metadata.
+- Treat tenant audit logs and stock movements as append-only operational records. Define a retention/archive policy that matches contractual and legal requirements; do not edit ledger history to correct balances.
 - Keep a documented rollback release. Database rollback is not automatically safe; prefer forward fixes and restore from a verified backup only under an incident plan.
 
 ## 9. Release checklist
