@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\AuditLogController;
 use App\Http\Controllers\Auth\AuthenticatedSessionController;
 use App\Http\Controllers\Auth\RegisteredUserController;
 use App\Http\Controllers\BranchController;
@@ -40,7 +41,7 @@ Route::middleware('auth')->group(function (): void {
         ->middleware('tenant.member')
         ->name('workspaces.show');
 
-    Route::middleware('tenant.member')->prefix('workspaces/{tenant:slug}')->name('workspaces.')->group(function (): void {
+    Route::middleware(['tenant.member', 'audit.tenant'])->prefix('workspaces/{tenant:slug}')->name('workspaces.')->group(function (): void {
         Route::get('/members', [TenantMemberController::class, 'index'])->name('members.index');
         Route::post('/members', [TenantMemberController::class, 'store'])->name('members.store');
         Route::patch('/members/{user}', [TenantMemberController::class, 'update'])->name('members.update');
@@ -48,6 +49,7 @@ Route::middleware('auth')->group(function (): void {
 
         Route::middleware('tenant.owner')->group(function (): void {
             Route::get('/inventory', [InventoryController::class, 'index'])->name('inventory.index');
+            Route::get('/audit-logs', [AuditLogController::class, 'index'])->name('audit-logs.index');
             Route::post('/inventory/adjust', [InventoryController::class, 'adjust'])->name('inventory.adjust');
             Route::resource('branches', BranchController::class)->except(['show'])->scoped();
             Route::resource('branches.warehouses', WarehouseController::class)->except(['show'])->scoped();
