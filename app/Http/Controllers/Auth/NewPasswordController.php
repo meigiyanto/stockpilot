@@ -32,7 +32,7 @@ class NewPasswordController extends Controller
         ]);
 
         $status = Password::reset(
-            $validated,
+            $request->only('email', 'password', 'password_confirmation', 'token'),
             function (User $user, string $password): void {
                 $user->forceFill([
                     'password' => Hash::make($password),
