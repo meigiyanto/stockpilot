@@ -50,7 +50,7 @@ class WorkspaceController extends Controller
             $freePlan = SubscriptionPlan::query()->firstOrCreate(
                 ['slug' => 'free'],
                 [
-                    'name' => 'Free', 'currency' => 'IDR', 'monthly_price' => 0,
+                    'name' => 'Free', 'description' => 'A starter workspace for small teams.', 'currency' => 'IDR', 'monthly_price' => 0,
                     'yearly_price' => 0, 'max_users' => 2, 'max_products' => 25,
                     'max_warehouses' => 1, 'features' => ['Product catalog', 'Inventory ledger', 'Basic reports'],
                     'is_active' => true, 'sort_order' => 0,
