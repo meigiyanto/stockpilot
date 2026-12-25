@@ -48,6 +48,11 @@ class MidtransService
                 'callbacks' => [
                     'finish' => route('workspaces.billing.index', $tenant->slug),
                 ],
+                'expiry' => [
+                    'start_time' => now()->format('Y-m-d H:i:s O'),
+                    'unit' => 'hour',
+                    'duration' => 24,
+                ],
             ]);
 
         if (! $response->successful()) {
