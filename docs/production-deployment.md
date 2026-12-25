@@ -63,6 +63,7 @@ MAIL_FROM_ADDRESS=no-reply@your-domain.example
 MAIL_FROM_NAME=StockPilot
 
 MIDTRANS_SERVER_KEY=your-production-server-key
+MIDTRANS_SIGNATURE_KEY=your-production-signature-secret
 MIDTRANS_CLIENT_KEY=your-production-client-key
 MIDTRANS_IS_PRODUCTION=true
 STOCKPILOT_ADMIN_EMAIL=platform-admin@your-domain.example
@@ -107,7 +108,7 @@ The seeder does not create an account and will warn if the email does not match 
 
 ## 7. Midtrans
 
-Configure the production Server Key and Client Key from the Midtrans production dashboard. Set `MIDTRANS_IS_PRODUCTION=true` only after production credentials are available. Register this notification URL in Midtrans:
+Configure the production Server Key, Signature Secret Key, and Client Key from the Midtrans production dashboard. The Signature Secret Key is used for notification verification and may differ from the Server Key; never assume they are interchangeable. Set `MIDTRANS_IS_PRODUCTION=true` only after production credentials are available. Register this notification URL in Midtrans:
 
 `https://your-domain.example/webhooks/midtrans`
 
