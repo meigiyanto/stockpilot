@@ -15,14 +15,13 @@ class ExpireSubscriptions extends Command
 
     public function handle(): int
     {
-        $expiredPayments = Payment::query()
+        Payment::query()
             ->where('status', 'pending')
             ->whereNotNull('expired_at')
             ->where('expired_at', '<=', now())
-            ->get();
-
-        foreach ($expiredPayments as $payment) {
-            DB::transaction(function () use ($payment): void {
+            ->chunkById(100, function ($expiredPayments): void {
+                foreach ($expiredPayments as $payment) {
+                    DB::transaction(function () use ($payment): void {
                 $lockedPayment = Payment::query()->whereKey($payment->id)->lockForUpdate()->first();
 
                 if (! $lockedPayment || $lockedPayment->status !== 'pending' || $lockedPayment->expired_at?->isFuture()) {
@@ -35,8 +34,9 @@ class ExpireSubscriptions extends Command
                     ->whereKey($lockedPayment->subscription_id)
                     ->where('status', 'pending')
                     ->update(['status' => 'expired']);
+                    });
+                }
             });
-        }
 
         Subscription::query()
             ->where('status', 'active')
