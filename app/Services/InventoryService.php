@@ -14,8 +14,6 @@ use Illuminate\\Validation\\ValidationException;
 
 class InventoryService
 {
-    private const QUANTITY_FACTOR = 10000;
-
     private const MAX_QUANTITY_UNITS = 9999999999999999;
 
     private const REASON_DIRECTIONS = [
