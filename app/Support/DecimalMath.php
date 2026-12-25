@@ -8,8 +8,6 @@ final class DecimalMath
 {
     public const MAX_MONEY_MINOR = 999999999999999;
 
-    public const MAX_QUANTITY_UNITS = 9999999999999999;
-
     public static function toScaledUnits(string|int|float $value, int $decimalPlaces, int $maxWhole): int
     {
         $value = (string) $value;
