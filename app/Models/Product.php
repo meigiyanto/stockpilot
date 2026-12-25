@@ -72,4 +72,9 @@ class Product extends Model
     {
         return $this->hasMany(SalesOrderItem::class);
     }
+
+    public function stockTransferItems(): HasMany
+    {
+        return $this->hasMany(StockTransferItem::class);
+    }
 }
