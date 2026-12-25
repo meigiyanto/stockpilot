@@ -98,7 +98,7 @@ class MidtransService
             throw new HttpException(403, 'Invalid payment notification signature.');
         }
 
-        $transactionStatus = (string) $notification['transaction_status'];
+        $transactionStatus = strtolower(trim((string) $notification['transaction_status']));
         $supportedStatuses = ['authorize', 'settlement', 'capture', 'pending', 'expire', 'cancel', 'deny', 'failure', 'refund', 'partial_refund', 'chargeback', 'partial_chargeback'];
 
         if (! in_array($transactionStatus, $supportedStatuses, true)) {
@@ -158,7 +158,7 @@ class MidtransService
             }
 
             $previousStatus = $payment->status;
-            $fraudStatus = (string) ($notification['fraud_status'] ?? '');
+            $fraudStatus = strtolower(trim((string) ($notification['fraud_status'] ?? '')));
             $status = match ($transactionStatus) {
                 'settlement' => in_array($fraudStatus, ['', 'accept'], true) ? 'paid' : 'failed',
                 'capture' => (string) $notification['status_code'] === '200' && in_array($fraudStatus, ['', 'accept'], true) ? 'paid' : ($fraudStatus === 'challenge' ? 'pending' : 'failed'),
