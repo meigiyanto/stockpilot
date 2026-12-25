@@ -81,7 +81,7 @@ Use a process manager for PHP-FPM and restart/reload it during deployment. Do no
 
 ## 5. Scheduler and queue worker
 
-StockPilot schedules subscription and payment expiration hourly. Add the Laravel scheduler to the system crontab:
+StockPilot reconciles pending payment and subscription expiration every five minutes. The scheduler uses a shared cache lock for single-server execution across app instances. Add the Laravel scheduler to the system crontab:
 
 ```cron
 * * * * * cd /var/www/stockpilot/current && php artisan schedule:run >> /dev/null 2>&1
