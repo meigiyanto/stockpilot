@@ -33,7 +33,9 @@ class WarehouseController extends Controller
         DB::transaction(function () use ($tenant, $branch, $limits, $request): void {
             Tenant::query()->whereKey($tenant->id)->lockForUpdate()->firstOrFail();
             $limits->assertCanCreate($tenant, 'warehouses');
-            $warehouse = $branch->warehouses()->create([
+            $lockedBranch = Branch::query()->where('tenant_id', $tenant->id)->whereKey($branch->id)->lockForUpdate()->firstOrFail();
+            abort_unless($lockedBranch->status === 'active', 422, 'A warehouse can only be created under an active branch.');
+            $warehouse = $lockedBranch->warehouses()->create([
                 ...$this->validatedData($request, $tenant),
                 'tenant_id' => $tenant->id,
             ]);
