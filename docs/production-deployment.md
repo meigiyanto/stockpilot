@@ -36,7 +36,7 @@ APP_NAME=StockPilot
 APP_ENV=production
 APP_DEBUG=false
 APP_URL=https://your-domain.example
-APP_TIMEZONE=Asia/Jakarta
+APP_TIMEZONE=UTC
 LOG_LEVEL=warning
 
 DB_CONNECTION=mysql
