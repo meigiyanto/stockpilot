@@ -95,7 +95,7 @@ class PurchaseOrderController extends Controller
             return back()->withInput()->withErrors(['items' => 'The order amount exceeds the supported monetary limit. Reduce the quantities or prices.']);
         }
 
-        $order = DB::transaction(function () use ($data, $lineItems, $subtotalCents, $taxCents, $discountCents, $tenant, $request): PurchaseOrder {
+        $order = DB::transaction(function () use ($data, $lineItems, $subtotalCents, $taxCents, $discountCents, $totalCents, $tenant, $request): PurchaseOrder {
             $order = $tenant->purchaseOrders()->create([
                 'supplier_id' => $data['supplier_id'],
                 'warehouse_id' => $data['warehouse_id'],
