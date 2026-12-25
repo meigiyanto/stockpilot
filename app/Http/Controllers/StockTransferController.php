@@ -92,7 +92,7 @@ class StockTransferController extends Controller
                 $transfer->items()->create([
                     'tenant_id' => $tenant->id,
                     'product_id' => $item['product_id'],
-                    'quantity' => DecimalMath::format(DecimalMath::toScaledUnits($item['quantity'], 4, 999999999999), 4),
+                    'quantity' => DecimalMath::format(DecimalMath::toScaledUnits($item['quantity'], 4, '999999999999'), 4),
                 ]);
             }
 
