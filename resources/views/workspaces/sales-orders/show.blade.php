@@ -7,12 +7,12 @@
     <a href="{{ route('workspaces.sales-orders.index', $tenant->slug) }}" class="text-sm font-medium text-blue-600">← Back to sales orders</a>
     @if (session('status')) <div class="mt-5 rounded-lg bg-green-50 p-3 text-sm text-green-700">{{ session('status') }}</div> @endif
     @if ($errors->any()) <div class="mt-5 rounded-lg bg-red-50 p-3 text-sm text-red-700">{{ $errors->first() }}</div> @endif
-    <header class="mt-4 flex flex-wrap items-start justify-between gap-4"><div><h1 class="text-2xl font-bold text-slate-900">{{ $order->order_number }}</h1><p class="mt-1 text-sm text-slate-500">{{ $order->customer->name }} · Created {{ $order->created_at->format('d M Y H:i') }}</p></div><span class="rounded-full bg-slate-100 px-3 py-1.5 text-sm">{{ ucfirst($order->status) }}</span></header>
+    <header class="mt-4 flex flex-wrap items-start justify-between gap-4"><div><h1 class="text-2xl font-bold text-slate-900">{{ $order->order_number }}</h1><p class="mt-1 text-sm text-slate-500">{{ $order->customer->name }} · Created {{ $order->created_at->timezone(config('app.business_timezone'))->format('d M Y H:i') }}</p></div><span class="rounded-full bg-slate-100 px-3 py-1.5 text-sm">{{ ucfirst($order->status) }}</span></header>
     <section class="mt-6 grid gap-4 rounded-xl border border-slate-200 bg-white p-6 sm:grid-cols-2 lg:grid-cols-4">
         <div><p class="text-xs uppercase text-slate-500">Customer</p><p class="mt-1 font-semibold">{{ $order->customer->name }}</p><p class="text-sm text-slate-500">{{ $order->customer->code }}</p></div>
         <div><p class="text-xs uppercase text-slate-500">Source</p><p class="mt-1 font-semibold">{{ $order->warehouse->name }}</p><p class="text-sm text-slate-500">{{ $order->location->code }} — {{ $order->location->name }}</p></div>
-        <div><p class="text-xs uppercase text-slate-500">Confirmed</p><p class="mt-1 font-semibold">{{ $order->confirmed_at?->format('d M Y H:i') ?: 'Not confirmed' }}</p></div>
-        <div><p class="text-xs uppercase text-slate-500">Fulfilled</p><p class="mt-1 font-semibold">{{ $order->fulfilled_at?->format('d M Y H:i') ?: 'Not fulfilled' }}</p></div>
+        <div><p class="text-xs uppercase text-slate-500">Confirmed</p><p class="mt-1 font-semibold">{{ $order->confirmed_at?->timezone(config('app.business_timezone'))->format('d M Y H:i') ?: 'Not confirmed' }}</p></div>
+        <div><p class="text-xs uppercase text-slate-500">Fulfilled</p><p class="mt-1 font-semibold">{{ $order->fulfilled_at?->timezone(config('app.business_timezone'))->format('d M Y H:i') ?: 'Not fulfilled' }}</p></div>
     </section>
     <section class="mt-6 overflow-x-auto rounded-xl border border-slate-200 bg-white">
         <table class="w-full min-w-[680px] text-left text-sm"><thead class="bg-slate-50 text-xs uppercase text-slate-500"><tr><th class="px-5 py-3">Product</th><th class="px-5 py-3 text-right">Quantity</th><th class="px-5 py-3 text-right">Unit price</th><th class="px-5 py-3 text-right">Line total</th></tr></thead><tbody class="divide-y divide-slate-100">
