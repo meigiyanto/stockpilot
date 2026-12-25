@@ -39,7 +39,7 @@ class PurchaseOrderController extends Controller
     {
         $suppliers = $tenant->suppliers()->where('status', 'active')->orderBy('name')->get();
         $warehouses = $tenant->branches()
-            ->with(['warehouses' => fn ($query) => $query->where('status', 'active')->with(['locations' => fn ($locations) => $locations->where('status', 'active')->orderBy('code')])])
+            ->with(['warehouses' => fn ($query) => $query->where('status', 'active')->with(['branch', 'locations' => fn ($locations) => $locations->where('status', 'active')->orderBy('code')])])
             ->get()
             ->flatMap->warehouses
             ->values();
