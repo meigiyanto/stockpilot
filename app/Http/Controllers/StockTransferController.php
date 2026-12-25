@@ -54,7 +54,7 @@ class StockTransferController extends Controller
         $data = $request->validate([
             'source_warehouse_id' => ['required', 'integer', Rule::exists('warehouses', 'id')->where('tenant_id', $tenant->id)->where('status', 'active')],
             'source_location_id' => ['required', 'integer', Rule::exists('warehouse_locations', 'id')->where('tenant_id', $tenant->id)->where('warehouse_id', $request->integer('source_warehouse_id'))->where('status', 'active')],
-            'destination_warehouse_id' => ['required', 'integer', Rule::exists('warehouses', 'id')->where('tenant_id', $tenant->id)->where('status', 'active'), 'different:source_warehouse_id'],
+            'destination_warehouse_id' => ['required', 'integer', Rule::exists('warehouses', 'id')->where('tenant_id', $tenant->id)->where('status', 'active')],
             'destination_location_id' => ['required', 'integer', Rule::exists('warehouse_locations', 'id')->where('tenant_id', $tenant->id)->where('warehouse_id', $request->integer('destination_warehouse_id'))->where('status', 'active')],
             'notes' => ['nullable', 'string', 'max:4000'],
             'items' => ['required', 'array', 'min:1', 'max:100'],
