@@ -8,6 +8,7 @@ use App\Models\StockMovement;
 use App\Models\Tenant;
 use App\Models\User;
 use App\Models\Warehouse;
+use App\Models\WarehouseLocation;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
@@ -15,17 +16,17 @@ class InventoryService
 {
     private const REASONS = ['receipt', 'sale', 'purchase_return', 'sales_return', 'adjustment'];
 
-    public function receive(Tenant $tenant, Product $product, Warehouse $warehouse, float $quantity, User $actor, string $reason = 'receipt', ?float $unitCost = null, ?string $reference = null, ?string $notes = null): StockMovement
+    public function receive(Tenant $tenant, Product $product, Warehouse $warehouse, float $quantity, User $actor, string $reason = 'receipt', ?float $unitCost = null, ?string $reference = null, ?string $notes = null, ?WarehouseLocation $location = null): StockMovement
     {
-        return $this->record($tenant, $product, $warehouse, 'in', $quantity, $actor, $reason, $unitCost, $reference, $notes);
+        return $this->record($tenant, $product, $warehouse, $location, 'in', $quantity, $actor, $reason, $unitCost, $reference, $notes);
     }
 
-    public function issue(Tenant $tenant, Product $product, Warehouse $warehouse, float $quantity, User $actor, string $reason = 'sale', ?string $reference = null, ?string $notes = null): StockMovement
+    public function issue(Tenant $tenant, Product $product, Warehouse $warehouse, float $quantity, User $actor, string $reason = 'sale', ?string $reference = null, ?string $notes = null, ?WarehouseLocation $location = null): StockMovement
     {
-        return $this->record($tenant, $product, $warehouse, 'out', $quantity, $actor, $reason, null, $reference, $notes);
+        return $this->record($tenant, $product, $warehouse, $location, 'out', $quantity, $actor, $reason, null, $reference, $notes);
     }
 
-    private function record(Tenant $tenant, Product $product, Warehouse $warehouse, string $direction, float $quantity, User $actor, string $reason, ?float $unitCost, ?string $reference, ?string $notes): StockMovement
+    private function record(Tenant $tenant, Product $product, Warehouse $warehouse, ?WarehouseLocation $location, string $direction, float $quantity, User $actor, string $reason, ?float $unitCost, ?string $reference, ?string $notes): StockMovement
     {
         if (! is_finite($quantity) || $quantity <= 0) {
             throw ValidationException::withMessages(['quantity' => 'Quantity must be greater than zero.']);
@@ -49,11 +50,33 @@ class InventoryService
             throw ValidationException::withMessages(['product_id' => 'Inventory tracking is disabled for this product.']);
         }
 
-        return DB::transaction(function () use ($tenant, $product, $warehouse, $direction, $quantity, $actor, $reason, $unitCost, $reference, $notes): StockMovement {
+        abort_unless($tenant->users()->whereKey($actor->id)->exists(), 403);
+
+        return DB::transaction(function () use ($tenant, $product, $warehouse, $location, $direction, $quantity, $actor, $reason, $unitCost, $reference, $notes): StockMovement {
             Warehouse::query()->whereKey($warehouse->id)->lockForUpdate()->firstOrFail();
 
+            $location ??= $warehouse->locations()->firstOrCreate(
+                ['code' => 'DEFAULT'],
+                ['tenant_id' => $tenant->id, 'name' => 'Default storage location', 'status' => 'active'],
+            );
+
+            abort_unless(
+                (int) $location->tenant_id === (int) $tenant->id
+                && (int) $location->warehouse_id === (int) $warehouse->id,
+                404,
+            );
+
+            if ($location->status !== 'active') {
+                throw ValidationException::withMessages(['location_id' => 'The selected storage location is inactive.']);
+            }
+
             $stock = InventoryStock::query()->firstOrCreate(
-                ['tenant_id' => $tenant->id, 'product_id' => $product->id, 'warehouse_id' => $warehouse->id],
+                [
+                    'tenant_id' => $tenant->id,
+                    'product_id' => $product->id,
+                    'warehouse_id' => $warehouse->id,
+                    'location_id' => $location->id,
+                ],
                 ['quantity' => 0],
             );
 
@@ -62,7 +85,7 @@ class InventoryService
             $after = $direction === 'in' ? $before + $quantity : $before - $quantity;
 
             if ($after < 0) {
-                throw ValidationException::withMessages(['quantity' => 'Insufficient stock for this issue.']);
+                throw ValidationException::withMessages(['quantity' => 'Insufficient stock at the selected location.']);
             }
 
             $stock->update(['quantity' => $after]);
@@ -71,6 +94,7 @@ class InventoryService
                 'tenant_id' => $tenant->id,
                 'product_id' => $product->id,
                 'warehouse_id' => $warehouse->id,
+                'location_id' => $location->id,
                 'created_by' => $actor->id,
                 'direction' => $direction,
                 'reason' => $reason,
