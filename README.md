@@ -61,7 +61,7 @@ For production, use a supported Linux server environment with PHP-FPM, a transac
    php artisan serve
    ```
 
-For active frontend development, use `npm run dev`. Ensure the selected PHP extensions and database driver meet Laravel's requirements.
+For active frontend development, use `npm run dev`. Ensure the selected PHP extensions and database driver meet Laravel's requirements. On 32-bit ARM/Termux systems, a native Vite/Rollup toolchain package may be unavailable; build assets in a compatible Linux CI or x64 environment rather than forcing an incompatible binary installation.
 
 ## Platform administrator
 
