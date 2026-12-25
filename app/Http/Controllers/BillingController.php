@@ -161,7 +161,7 @@ class BillingController extends Controller
 
     public function cancel(Tenant $tenant): RedirectResponse
     {
-        DB::transaction(function () use ($tenant): void {
+        $cancelledImmediately = DB::transaction(function () use ($tenant): bool {
             Tenant::query()->whereKey($tenant->id)->lockForUpdate()->firstOrFail();
             $subscription = $tenant->subscriptions()
                 ->where('status', 'active')
@@ -178,13 +178,17 @@ class BillingController extends Controller
                     'ends_at' => now(),
                     'cancel_at_period_end' => false,
                 ]);
-            } else {
-                $subscription->update(['cancel_at_period_end' => true]);
+
+                return true;
             }
+
+            $subscription->update(['cancel_at_period_end' => true]);
+
+            return false;
         });
 
         return redirect()->route('workspaces.billing.index', $tenant->slug)
-            ->with('status', 'Subscription cancellation has been scheduled.');
+            ->with('status', $cancelledImmediately ? 'The Free subscription has been cancelled.' : 'Subscription cancellation has been scheduled for the end of the billing period.');
     }
 
 }
