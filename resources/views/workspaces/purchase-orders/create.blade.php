@@ -39,7 +39,8 @@
 (() => {
     const list = document.getElementById('purchase-items');
     const template = document.getElementById('purchase-item-template');
-    let nextIndex = list.querySelectorAll('[data-purchase-item]').length;
+    const indexes = [...list.querySelectorAll('select[name^="items["]')].map(element => Number(element.name.match(/^items\[(\d+)\]/)?.[1] ?? -1));
+    let nextIndex = Math.max(-1, ...indexes) + 1;
     document.getElementById('add-purchase-item').addEventListener('click', () => {
         if (nextIndex >= 100) return;
         const html = template.innerHTML.replaceAll('__INDEX__', String(nextIndex++));
