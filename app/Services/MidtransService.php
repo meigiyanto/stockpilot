@@ -104,7 +104,7 @@ class MidtransService
             throw new HttpException(422, 'Unsupported payment notification status.');
         }
 
-        if (in_array($transactionStatus, ['settlement', 'capture'], true) && (string) $notification['status_code'] !== '200') {
+        if ($transactionStatus === 'settlement' && (string) $notification['status_code'] !== '200') {
             throw new HttpException(422, 'Successful payment notifications must have status code 200.');
         }
 
@@ -130,11 +130,16 @@ class MidtransService
                 return $payment;
             }
 
-            if (in_array($payment->status, ['partially_refunded', 'partially_disputed'], true)) {
-                $allowedNextStatus = $payment->status === 'partially_refunded' ? 'refund' : 'chargeback';
-                if ($transactionStatus !== $allowedNextStatus) {
-                    return $payment;
-                }
+            $allowedTransitions = match ($payment->status) {
+                'refund_pending' => ['refund'],
+                'partial_refund_pending' => ['partial_refund', 'refund', 'chargeback'],
+                'partially_refunded' => ['refund', 'chargeback'],
+                'partially_disputed' => ['chargeback', 'refund', 'partial_refund'],
+                default => null,
+            };
+
+            if ($allowedTransitions !== null && ! in_array($transactionStatus, $allowedTransitions, true)) {
+                return $payment;
             }
 
             if (in_array($payment->status, ['paid', 'partially_refunded'], true)
@@ -146,13 +151,13 @@ class MidtransService
             $fraudStatus = (string) ($notification['fraud_status'] ?? '');
             $status = match ($transactionStatus) {
                 'settlement' => 'paid',
-                'capture' => in_array($fraudStatus, ['', 'accept'], true) ? 'paid' : ($fraudStatus === 'challenge' ? 'pending' : 'failed'),
+                'capture' => (string) $notification['status_code'] === '200' && in_array($fraudStatus, ['', 'accept'], true) ? 'paid' : ($fraudStatus === 'challenge' ? 'pending' : 'failed'),
                 'authorize', 'pending' => 'pending',
                 'expire' => 'expired',
                 'cancel' => 'cancelled',
                 'deny', 'failure' => 'failed',
-                'refund' => 'refunded',
-                'partial_refund' => 'partially_refunded',
+                'refund' => filled($notification['bank_confirmed_at'] ?? null) ? 'refunded' : 'refund_pending',
+                'partial_refund' => filled($notification['bank_confirmed_at'] ?? null) ? 'partially_refunded' : 'partial_refund_pending',
                 'chargeback' => 'chargeback',
                 'partial_chargeback' => 'partially_disputed',
             };
@@ -166,7 +171,7 @@ class MidtransService
                 'failure_reason' => in_array($status, ['failed', 'cancelled', 'expired', 'chargeback'], true) ? (string) ($notification['status_message'] ?? $transactionStatus) : null,
                 'provider_payload' => Arr::only($notification, [
                     'transaction_status', 'transaction_id', 'payment_type', 'status_code',
-                    'fraud_status', 'settlement_time', 'transaction_time', 'currency', 'refund_amount', 'chargeback',
+                    'fraud_status', 'settlement_time', 'transaction_time', 'currency', 'refund_amount', 'bank_confirmed_at',
                 ]),
             ]);
 
