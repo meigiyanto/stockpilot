@@ -25,6 +25,8 @@ class TenantMemberController extends Controller
 
     public function store(Request $request, Tenant $tenant, TenantLimitService $limits): RedirectResponse
     {
+        $request->merge(['email' => strtolower(trim((string) $request->input('email')))]);
+
         $validated = $request->validate([
             'email' => ['required', 'email', 'exists:users,email'],
         ]);
