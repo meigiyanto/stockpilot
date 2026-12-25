@@ -179,7 +179,7 @@ class StockAdjustmentController extends Controller
 
                 $item->update([
                     'system_quantity' => DecimalMath::format($systemUnits, 4),
-                    'difference' => ($differenceUnits < 0 ? '-' : '').DecimalMath::format(abs($differenceUnits), 4),
+                    'difference' => ($differenceIsNegative ? '-' : '').DecimalMath::format($absoluteDifferenceUnits, 4),
                 ]);
             }
 
