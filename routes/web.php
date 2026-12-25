@@ -11,6 +11,7 @@ use App\Http\Controllers\PurchaseOrderController;
 use App\Http\Controllers\SupplierController;
 use App\Http\Controllers\SalesOrderController;
 use App\Http\Controllers\StockTransferController;
+use App\Http\Controllers\StockTransferController;
 use App\Http\Controllers\TenantMemberController;
 use App\Http\Controllers\UnitController;
 use App\Http\Controllers\WarehouseController;
@@ -58,6 +59,9 @@ Route::middleware('auth')->group(function (): void {
             Route::resource('purchase-orders', PurchaseOrderController::class)->only(['index', 'create', 'store', 'show'])->scoped();
             Route::resource('customers', CustomerController::class)->except(['show'])->scoped();
             Route::resource('sales-orders', SalesOrderController::class)->only(['index', 'create', 'store', 'show'])->scoped();
+            Route::resource('stock-transfers', StockTransferController::class)->only(['index', 'create', 'store', 'show'])->scoped();
+            Route::post('/stock-transfers/{stock_transfer}/post', [StockTransferController::class, 'post'])->scopeBindings()->name('stock-transfers.post');
+            Route::post('/stock-transfers/{stock_transfer}/cancel', [StockTransferController::class, 'cancel'])->scopeBindings()->name('stock-transfers.cancel');
             Route::resource('stock-transfers', StockTransferController::class)->only(['index', 'create', 'store', 'show'])->scoped();
             Route::post('/stock-transfers/{stock_transfer}/post', [StockTransferController::class, 'post'])->scopeBindings()->name('stock-transfers.post');
             Route::post('/stock-transfers/{stock_transfer}/cancel', [StockTransferController::class, 'cancel'])->scopeBindings()->name('stock-transfers.cancel');
