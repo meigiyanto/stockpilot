@@ -21,6 +21,13 @@
             <p class="mt-3 text-sm text-amber-700">No active subscription. Choose a plan below to restore workspace limits and access.</p>
         @endif
     </section>
+    @if ($upcomingSubscription)
+        <section class="mb-8 rounded-xl border border-blue-200 bg-blue-50 p-5">
+            <h2 class="font-semibold text-blue-900">Upcoming subscription period</h2>
+            <p class="mt-1 text-sm text-blue-800">{{ $upcomingSubscription->plan->name }} · {{ ucfirst($upcomingSubscription->billing_cycle) }}</p>
+            <p class="mt-1 text-sm text-blue-800">Starts {{ $upcomingSubscription->starts_at->timezone(config('app.business_timezone'))->format('d M Y') }}. This period was purchased in advance and will become effective automatically.</p>
+        </section>
+    @endif
     @if ($pendingSubscription)
         @php($pendingPayment = $pendingSubscription->payments()->latest()->first())
         <section class="mb-8 rounded-xl border border-amber-200 bg-amber-50 p-5">
