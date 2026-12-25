@@ -80,7 +80,7 @@ class SubscriptionPlanController extends Controller
 
     private function protectFreePlan(SubscriptionPlan $plan, array $data): void
     {
-        abort_if($plan->slug === 'free' && (! $data['is_active'] || (int) $data['monthly_price'] !== 0 || (int) ($data['yearly_price'] ?? 0) !== 0), 422, 'The built-in Free plan must remain active and free.');
+        abort_if($plan->slug === 'free' && ($data['slug'] !== 'free' || ! $data['is_active'] || (int) $data['monthly_price'] !== 0 || (int) ($data['yearly_price'] ?? 0) !== 0), 422, 'The built-in Free plan must keep its slug, remain active, and remain free.');
     }
 
     private function features(string $text): array
