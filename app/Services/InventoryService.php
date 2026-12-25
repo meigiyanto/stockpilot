@@ -14,7 +14,7 @@ use Illuminate\Validation\ValidationException;
 
 class InventoryService
 {
-    private const REASONS = ['receipt', 'sale', 'purchase_return', 'sales_return', 'adjustment'];
+    private const REASONS = ['receipt', 'sale', 'purchase_return', 'sales_return', 'adjustment', 'transfer'];
 
     public function receive(Tenant $tenant, Product $product, Warehouse $warehouse, float $quantity, User $actor, string $reason = 'receipt', ?float $unitCost = null, ?string $reference = null, ?string $notes = null, ?WarehouseLocation $location = null): StockMovement
     {
