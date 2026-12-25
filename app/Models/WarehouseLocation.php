@@ -4,20 +4,12 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class WarehouseLocation extends Model
 {
     protected $fillable = [
-        'tenant_id',
-        'warehouse_id',
-        'code',
-        'name',
-        'zone',
-        'aisle',
-        'rack',
-        'bin',
-        'notes',
-        'status',
+        'tenant_id', 'warehouse_id', 'code', 'name', 'zone', 'aisle', 'rack', 'bin', 'notes', 'status',
     ];
 
     public function tenant(): BelongsTo
@@ -28,5 +20,15 @@ class WarehouseLocation extends Model
     public function warehouse(): BelongsTo
     {
         return $this->belongsTo(Warehouse::class);
+    }
+
+    public function stocks(): HasMany
+    {
+        return $this->hasMany(InventoryStock::class, 'location_id');
+    }
+
+    public function movements(): HasMany
+    {
+        return $this->hasMany(StockMovement::class, 'location_id');
     }
 }
