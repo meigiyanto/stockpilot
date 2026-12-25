@@ -1,6 +1,9 @@
 <?php
 
 use App\Http\Controllers\AuditLogController;
+use App\Http\Controllers\BillingController;
+use App\Http\Controllers\MidtransWebhookController;
+use App\Http\Controllers\Platform\SubscriptionPlanController;
 use App\Http\Controllers\Auth\AuthenticatedSessionController;
 use App\Http\Controllers\Auth\EmailVerificationNotificationController;
 use App\Http\Controllers\Auth\EmailVerificationPromptController;
@@ -31,7 +34,12 @@ Route::bind('tenant', function (string $value): Tenant {
     return Tenant::query()->where('slug', $value)->firstOrFail();
 });
 
+Route::middleware(['auth', 'verified', 'platform.admin'])->prefix('platform')->name('platform.')->group(function (): void {
+    Route::resource('plans', SubscriptionPlanController::class)->except(['show'])->scoped();
+});
+
 Route::view('/', 'dashboard')->name('dashboard');
+Route::post('/webhooks/midtrans', MidtransWebhookController::class)->name('webhooks.midtrans');
 
 Route::middleware('guest')->group(function (): void {
     Route::get('/login', [AuthenticatedSessionController::class, 'create'])->name('login');
@@ -74,6 +82,9 @@ Route::middleware(['auth', 'verified'])->group(function (): void {
             Route::post('/inventory/adjust', [InventoryController::class, 'adjust'])->name('inventory.adjust');
             Route::get('/audit-logs', [AuditLogController::class, 'index'])->name('audit-logs.index');
             Route::get('/reports', [ReportController::class, 'index'])->name('reports.index');
+            Route::get('/billing', [BillingController::class, 'index'])->name('billing.index');
+            Route::post('/billing/subscribe', [BillingController::class, 'subscribe'])->name('billing.subscribe');
+            Route::post('/billing/cancel', [BillingController::class, 'cancel'])->name('billing.cancel');
             Route::resource('branches', BranchController::class)->except(['show'])->scoped();
             Route::resource('branches.warehouses', WarehouseController::class)->except(['show'])->scoped();
             Route::resource('branches.warehouses.locations', WarehouseLocationController::class)->except(['show'])->scoped();
