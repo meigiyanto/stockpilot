@@ -42,7 +42,7 @@ Partial-refund policy is intentionally conservative: the payment is marked parti
 
 Refund notifications are not treated as completed until Midtrans includes `bank_confirmed_at`; the earlier notification is retained as a pending refund state. This avoids revoking service before the bank/payment provider confirms the refund.
 
-Repeated notifications are idempotent. A later full refund can transition a partially refunded payment to refunded. A payment marked paid cannot be downgraded by a late pending/failed/expired notification. A delayed settlement for an already-cancelled checkout is recorded as paid but does not silently reactivate that cancelled subscription. A delayed settlement for an expired subscription also will not replace a different plan that has since become active; reconcile these exceptional payments against Midtrans and apply an approved credit or refund manually.
+Repeated notifications are idempotent. A later full refund can transition a partially refunded payment to refunded. A payment marked paid cannot be downgraded by a late pending/failed/expired notification. A delayed settlement can reactivate its pending, expired, or cancelled subscription; the paid period is scheduled after any current or already prepaid periods so the customer does not lose purchased time. Terminal refunded and chargeback states cannot be downgraded by later settlement notifications.
 
 ## Operational checks
 
