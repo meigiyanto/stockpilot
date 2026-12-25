@@ -59,7 +59,16 @@ class WarehouseLocationController extends Controller
             }
 
             if ($data['status'] === 'inactive') {
-                abort_if($lockedLocation->stocks()->where('quantity', '>', 0)->exists(), 422, 'Move all stock out of this location before deactivating it.');
+                abort_if(
+                    $lockedLocation->stocks()->where('quantity', '>', 0)->exists()
+                    || $lockedLocation->purchaseOrders()->whereIn('status', ['draft', 'ordered', 'partially_received'])->exists()
+                    || $lockedLocation->salesOrders()->whereIn('status', ['draft', 'confirmed'])->exists()
+                    || $lockedLocation->sourceTransfers()->where('status', 'draft')->exists()
+                    || $lockedLocation->destinationTransfers()->where('status', 'draft')->exists()
+                    || $lockedLocation->stockAdjustments()->where('status', 'draft')->exists(),
+                    422,
+                    'Move all stock and complete or cancel open operations before deactivating this location.',
+                );
             }
 
             $lockedLocation->update($data);
