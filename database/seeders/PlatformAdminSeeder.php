@@ -9,7 +9,7 @@ class PlatformAdminSeeder extends Seeder
 {
     public function run(): void
     {
-        $email = strtolower(trim((string) env('STOCKPILOT_ADMIN_EMAIL')));
+        $email = strtolower(trim((string) config('app.platform_admin_email')));
 
         if ($email === '') {
             return;
