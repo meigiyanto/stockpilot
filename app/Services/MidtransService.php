@@ -18,6 +18,10 @@ class MidtransService
 {
     public function createSnapTransaction(Payment $payment, Tenant $tenant, User $user, SubscriptionPlan $plan): array
     {
+        if ($payment->currency !== 'IDR') {
+            throw new RuntimeException('Midtrans checkout currently supports IDR only.');
+        }
+
         $serverKey = (string) config('services.midtrans.server_key');
 
         if ($serverKey === '') {
