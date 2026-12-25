@@ -52,6 +52,14 @@ final class DecimalMath
         return ($negative ? '-' : '').self::formatLocalized($absolute, $decimalPlaces, $maxWhole);
     }
 
+    public static function nonNegativeDifference(string|int|float $left, string|int|float $right, int $decimalPlaces, string|int $maxWhole): string
+    {
+        $difference = self::toScaledUnits($left, $decimalPlaces, $maxWhole)
+            ->minus(self::toScaledUnits($right, $decimalPlaces, $maxWhole));
+
+        return self::format($difference->getSign() < 0 ? BigInteger::of(0) : $difference, $decimalPlaces);
+    }
+
     public static function lineTotalMinor(string|int|float $quantity, string|int|float $unitPrice): BigInteger
     {
         $quantityUnits = self::toScaledUnits($quantity, 4, '999999999999');
