@@ -31,6 +31,10 @@ class InventoryService
             throw ValidationException::withMessages(['quantity' => 'Quantity must be greater than zero.']);
         }
 
+        if ($unitCost !== null && (! is_finite($unitCost) || $unitCost < 0)) {
+            throw ValidationException::withMessages(['unit_cost' => 'Unit cost must be zero or greater.']);
+        }
+
         if (! in_array($reason, self::REASONS, true)) {
             throw ValidationException::withMessages(['reason' => 'The selected movement reason is invalid.']);
         }
@@ -46,6 +50,8 @@ class InventoryService
         }
 
         return DB::transaction(function () use ($tenant, $product, $warehouse, $direction, $quantity, $actor, $reason, $unitCost, $reference, $notes): StockMovement {
+            Warehouse::query()->whereKey($warehouse->id)->lockForUpdate()->firstOrFail();
+
             $stock = InventoryStock::query()->firstOrCreate(
                 ['tenant_id' => $tenant->id, 'product_id' => $product->id, 'warehouse_id' => $warehouse->id],
                 ['quantity' => 0],
