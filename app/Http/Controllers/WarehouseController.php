@@ -53,7 +53,7 @@ class WarehouseController extends Controller
     public function destroy(Tenant $tenant, Branch $branch, Warehouse $warehouse): RedirectResponse
     {
         abort_if(
-            $warehouse->locations()->whereHas('stocks')->orWhereHas('movements')->exists(),
+            $warehouse->locations()->where(fn ($query) => $query->whereHas('stocks')->orWhereHas('movements'))->exists(),
             422,
             'This warehouse contains inventory records and cannot be deleted.',
         );
