@@ -10,7 +10,7 @@ class SubscriptionPlanSeeder extends Seeder
 {
     public function run(): void
     {
-        $freePlan = SubscriptionPlan::query()->updateOrCreate(
+        $freePlan = SubscriptionPlan::query()->firstOrCreate(
             ['slug' => 'free'],
             [
                 'name' => 'Free',
