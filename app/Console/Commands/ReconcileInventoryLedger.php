@@ -28,7 +28,20 @@ class ReconcileInventoryLedger extends Command
             ->whereRaw('ROUND(stocks.quantity, 4) <> ROUND(COALESCE(ledger.ledger_quantity, 0), 4)')
             ->when($this->option('tenant'), fn ($builder, $tenantId) => $builder->where('stocks.tenant_id', $tenantId));
 
-        $mismatchCount = (clone $query)->count();
+        $orphanQuery = DB::query()
+            ->fromSub(clone $ledger, 'ledger')
+            ->leftJoin('inventory_stocks as stocks', function ($join): void {
+                $join->on('stocks.tenant_id', '=', 'ledger.tenant_id')
+                    ->on('stocks.product_id', '=', 'ledger.product_id')
+                    ->on('stocks.warehouse_id', '=', 'ledger.warehouse_id')
+                    ->on('stocks.location_id', '=', 'ledger.location_id');
+            })
+            ->whereNull('stocks.id')
+            ->when($this->option('tenant'), fn ($builder, $tenantId) => $builder->where('ledger.tenant_id', $tenantId));
+
+        $balanceMismatchCount = (clone $query)->count();
+        $orphanCount = (clone $orphanQuery)->count();
+        $mismatchCount = $balanceMismatchCount + $orphanCount;
 
         if ($mismatchCount === 0) {
             $this->info('Inventory balances match the stock movement ledger.');
@@ -36,7 +49,7 @@ class ReconcileInventoryLedger extends Command
             return self::SUCCESS;
         }
 
-        $this->error($mismatchCount.' inventory balance(s) do not match the movement ledger.');
+        $this->error($mismatchCount.' inventory ledger discrepancy(ies) found: '.$balanceMismatchCount.' balance mismatches and '.$orphanCount.' movement groups without a balance row.');
         $this->table(
             ['Tenant', 'Product', 'Warehouse', 'Location', 'Balance', 'Ledger'],
             $query->limit(50)->get([
@@ -56,9 +69,30 @@ class ReconcileInventoryLedger extends Command
             ])->all(),
         );
 
-        if ($mismatchCount > 50) {
-            $this->warn('Only the first 50 mismatches are shown. No balances were modified.');
+        if ($balanceMismatchCount > 50) {
+            $this->warn('Only the first 50 balance mismatches are shown.');
         }
+
+        if ($orphanCount > 0) {
+            $this->table(
+                ['Tenant', 'Product', 'Warehouse', 'Location', 'Ledger'],
+                $orphanQuery->limit(50)->get([
+                    'ledger.tenant_id',
+                    'ledger.product_id',
+                    'ledger.warehouse_id',
+                    'ledger.location_id',
+                    'ledger.ledger_quantity',
+                ])->map(fn ($row): array => [
+                    $row->tenant_id,
+                    $row->product_id,
+                    $row->warehouse_id,
+                    $row->location_id,
+                    $row->ledger_quantity,
+                ])->all(),
+            );
+        }
+
+        $this->warn('No balances were modified. Investigate and reconcile discrepancies with an approved corrective movement.');
 
         return self::FAILURE;
     }
