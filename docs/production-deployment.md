@@ -38,6 +38,7 @@ APP_DEBUG=false
 APP_URL=https://your-domain.example
 APP_TIMEZONE=UTC
 APP_BUSINESS_TIMEZONE=Asia/Jakarta
+DB_TIMEZONE=+00:00
 
 LOG_LEVEL=warning
 
