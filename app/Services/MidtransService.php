@@ -12,6 +12,7 @@ use App\Support\DecimalMath;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Str;
 use RuntimeException;
 use Symfony\Component\HttpKernel\Exception\HttpException;
 
@@ -49,7 +50,7 @@ class MidtransService
                     'id' => 'subscription-'.$plan->id,
                     'price' => $payment->amount,
                     'quantity' => 1,
-                    'name' => 'StockPilot '.$plan->name.' subscription',
+                    'name' => Str::limit('StockPilot '.$plan->name.' subscription', 50, ''),
                 ]],
                 'callbacks' => [
                     'finish' => route('workspaces.billing.index', $tenant->slug),
