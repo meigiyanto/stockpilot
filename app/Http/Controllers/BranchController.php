@@ -7,6 +7,7 @@ use App\Models\Tenant;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
 
 class BranchController extends Controller
@@ -39,7 +40,13 @@ class BranchController extends Controller
 
     public function update(Request $request, Tenant $tenant, Branch $branch): RedirectResponse
     {
-        $branch->update($this->validatedData($request, $tenant, $branch));
+        $data = $this->validatedData($request, $tenant, $branch);
+
+        DB::transaction(function () use ($tenant, $branch, $data): void {
+            $lockedBranch = Branch::query()->where('tenant_id', $tenant->id)->whereKey($branch->id)->lockForUpdate()->firstOrFail();
+            abort_if($data['status'] === 'inactive' && $lockedBranch->warehouses()->where('status', 'active')->exists(), 422, 'Deactivate all warehouses before deactivating this branch.');
+            $lockedBranch->update($data);
+        });
 
         return redirect()->route('workspaces.branches.index', $tenant->slug)
             ->with('status', 'Branch updated successfully.');
