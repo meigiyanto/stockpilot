@@ -57,6 +57,8 @@ Route::middleware('auth')->group(function (): void {
 
 Route::middleware(['auth', 'verified'])->group(function (): void {
     Route::get('/workspaces', [WorkspaceController::class, 'index'])->name('workspaces.index');
+    Route::get('/workspaces/create', [WorkspaceController::class, 'create'])->name('workspaces.create');
+    Route::post('/workspaces', [WorkspaceController::class, 'store'])->middleware('throttle:5,1')->name('workspaces.store');
     Route::get('/workspaces/{tenant:slug}', [WorkspaceController::class, 'show'])
         ->middleware('tenant.member')
         ->name('workspaces.show');
