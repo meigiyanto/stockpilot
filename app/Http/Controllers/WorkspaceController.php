@@ -56,6 +56,7 @@ class WorkspaceController extends Controller
                     'is_active' => true, 'sort_order' => 0,
                 ],
             );
+            $freePlan = SubscriptionPlan::query()->whereKey($freePlan->id)->lockForUpdate()->firstOrFail();
             abort_unless($freePlan->is_active, 503, 'The free subscription plan is currently unavailable.');
             $tenant->subscriptions()->create([
                 'subscription_plan_id' => $freePlan->id,
