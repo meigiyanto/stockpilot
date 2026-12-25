@@ -43,6 +43,15 @@ final class DecimalMath
         return $whole.($decimalPlaces > 0 ? ','.$fraction : '');
     }
 
+    public static function formatLocalizedSigned(string|int|float $value, int $decimalPlaces, string|int $maxWhole): string
+    {
+        $value = (string) $value;
+        $negative = str_starts_with($value, '-');
+        $absolute = $negative ? substr($value, 1) : $value;
+
+        return ($negative ? '-' : '').self::formatLocalized($absolute, $decimalPlaces, $maxWhole);
+    }
+
     public static function lineTotalMinor(string|int|float $quantity, string|int|float $unitPrice): BigInteger
     {
         $quantityUnits = self::toScaledUnits($quantity, 4, '999999999999');
