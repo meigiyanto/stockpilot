@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\Tenant;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\Request;
+use Illuminate\Support\Carbon;
 
 class AuditLogController extends Controller
 {
@@ -17,12 +18,15 @@ class AuditLogController extends Controller
             'date_to' => ['nullable', 'date', 'after_or_equal:date_from'],
         ]);
 
+        $dateFrom = isset($filters['date_from']) ? Carbon::parse($filters['date_from'], config('app.business_timezone'))->startOfDay()->utc() : null;
+        $dateTo = isset($filters['date_to']) ? Carbon::parse($filters['date_to'], config('app.business_timezone'))->endOfDay()->utc() : null;
+
         $logs = $tenant->auditLogs()
             ->with('user')
             ->when($filters['event'] ?? null, fn ($query, $event) => $query->where('event', 'like', '%'.$event.'%'))
             ->when($filters['user_id'] ?? null, fn ($query, $userId) => $query->where('user_id', $userId))
-            ->when($filters['date_from'] ?? null, fn ($query, $date) => $query->whereDate('created_at', '>=', $date))
-            ->when($filters['date_to'] ?? null, fn ($query, $date) => $query->whereDate('created_at', '<=', $date))
+            ->when($dateFrom, fn ($query, $date) => $query->where('created_at', '>=', $date))
+            ->when($dateTo, fn ($query, $date) => $query->where('created_at', '<=', $date))
             ->latest()
             ->paginate(30)
             ->withQueryString();
