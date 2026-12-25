@@ -110,7 +110,7 @@ class ProductionPreflight extends Command
         }
 
         if ($databaseConnected && Schema::hasTable('users')) {
-            $hasPlatformAdmin = User::query()->where('is_platform_admin', true)->exists();
+            $hasPlatformAdmin = User::query()->where('is_platform_admin', true)->whereNotNull('email_verified_at')->exists();
             $check('Platform administrator', $hasPlatformAdmin, 'Register and verify the platform admin account, set STOCKPILOT_ADMIN_EMAIL, refresh config cache, and run PlatformAdminSeeder.');
         }
 
