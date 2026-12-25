@@ -109,10 +109,11 @@ class MidtransService
         }
 
         return DB::transaction(function () use ($notification, $transactionStatus): Payment {
-            $payment = Payment::query()
+            $paymentReference = Payment::query()
                 ->where('order_id', (string) $notification['order_id'])
-                ->lockForUpdate()
                 ->firstOrFail();
+            $tenant = Tenant::query()->whereKey($paymentReference->tenant_id)->lockForUpdate()->firstOrFail();
+            $payment = Payment::query()->whereKey($paymentReference->id)->lockForUpdate()->firstOrFail();
 
             $notifiedAmount = $this->normalizeIdrAmount($notification['gross_amount']);
             $expectedAmount = $this->normalizeIdrAmount((string) $payment->amount);
@@ -164,8 +165,7 @@ class MidtransService
                 ->lockForUpdate()
                 ->firstOrFail();
 
-            if ($status === 'paid' && in_array($subscription->status, ['pending', 'expired'], true)) {
-                $tenant = Tenant::query()->whereKey($payment->tenant_id)->lockForUpdate()->firstOrFail();
+            if ($status === 'paid' && in_array($subscription->status, ['pending', 'expired', 'cancelled'], true)) {
                 $current = $tenant->subscriptions()
                     ->where('status', 'active')
                     ->where('id', '<>', $subscription->id)
