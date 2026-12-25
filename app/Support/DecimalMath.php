@@ -34,6 +34,15 @@ final class DecimalMath
         return BigDecimal::ofUnscaledValue($units, $decimalPlaces)->toScale($decimalPlaces)->toString();
     }
 
+    public static function formatLocalized(string|int|float $value, int $decimalPlaces, string|int $maxWhole): string
+    {
+        $formatted = self::format(self::toScaledUnits($value, $decimalPlaces, $maxWhole), $decimalPlaces);
+        [$whole, $fraction] = array_pad(explode('.', $formatted, 2), 2, '');
+        $whole = preg_replace('/\\B(?=(\\d{3})+(?!\\d))/', '.', $whole);
+
+        return $whole.($decimalPlaces > 0 ? ','.$fraction : '');
+    }
+
     public static function lineTotalMinor(string|int|float $quantity, string|int|float $unitPrice): BigInteger
     {
         $quantityUnits = self::toScaledUnits($quantity, 4, '999999999999');
