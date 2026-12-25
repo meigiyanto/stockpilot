@@ -176,7 +176,7 @@ class StockTransferController extends Controller
                     $tenant,
                     $item->product,
                     $destinationWarehouse,
-                    (float) $item->quantity,
+                    (string) $item->quantity,
                     $request->user(),
                     'transfer',
                     null,
