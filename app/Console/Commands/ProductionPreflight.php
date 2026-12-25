@@ -84,7 +84,7 @@ class ProductionPreflight extends Command
         $check('Encrypted sessions', config('session.encrypt') === true, 'SESSION_ENCRYPT must be true.');
         $check('Database cache', config('cache.default') === 'database', 'CACHE_STORE should be database for shared scheduler locks.');
         $check('Database queue', config('queue.default') === 'database', 'QUEUE_CONNECTION should be database for reliable background processing.');
-        $check('Writable storage', is_writable(storage_path()) && is_writable(base_path('bootstrap/cache')), 'storage/ and bootstrap/cache/ must be writable by the application user.');
+        $check('Writable storage', is_writable(storage_path()) && is_writable(storage_path('logs')) && is_writable(storage_path('framework/views')) && is_writable(base_path('bootstrap/cache')), 'storage/, storage/logs/, storage/framework/views/, and bootstrap/cache/ must be writable by the application user.');
 
         $mailDriver = config('mail.default');
         $mailHost = config('mail.mailers.'.$mailDriver.'.host');
