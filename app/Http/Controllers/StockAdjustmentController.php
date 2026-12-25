@@ -82,7 +82,7 @@ class StockAdjustmentController extends Controller
                 $adjustment->items()->create([
                     'tenant_id' => $tenant->id,
                     'product_id' => $item['product_id'],
-                    'counted_quantity' => DecimalMath::format(DecimalMath::toScaledUnits($item['counted_quantity'], 4, 999999999999), 4),
+                    'counted_quantity' => DecimalMath::format(DecimalMath::toScaledUnits($item['counted_quantity'], 4, '999999999999'), 4),
                 ]);
             }
 
@@ -144,8 +144,8 @@ class StockAdjustmentController extends Controller
                     ->lockForUpdate()
                     ->first();
 
-                $systemUnits = DecimalMath::toScaledUnits((string) ($stock?->quantity ?? '0'), 4, 999999999999);
-                $countedUnits = DecimalMath::toScaledUnits((string) $item->counted_quantity, 4, 999999999999);
+                $systemUnits = DecimalMath::toScaledUnits((string) ($stock?->quantity ?? '0'), 4, '999999999999');
+                $countedUnits = DecimalMath::toScaledUnits((string) $item->counted_quantity, 4, '999999999999');
                 $differenceUnits = $countedUnits - $systemUnits;
 
                 if ($differenceUnits > 0) {
