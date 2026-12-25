@@ -22,12 +22,14 @@
             @endif
             @if (isset($tenant) && ($isTenantOwner ?? false))
                 <a href="{{ route('workspaces.inventory.index', $tenant->slug) }}" class="block rounded-lg px-4 py-3 text-sm text-slate-300 hover:bg-slate-800">Inventory</a>
+                <a href="{{ route('workspaces.suppliers.index', $tenant->slug) }}" class="block rounded-lg px-4 py-3 text-sm text-slate-300 hover:bg-slate-800">Suppliers</a>
+                <a href="{{ route('workspaces.purchase-orders.index', $tenant->slug) }}" class="block rounded-lg px-4 py-3 text-sm text-slate-300 hover:bg-slate-800">Purchase Orders</a>
             @else
                 <span class="block rounded-lg px-4 py-3 text-sm text-slate-500">Inventory</span>
             @endif
-            <a href="#" class="block rounded-lg px-4 py-3 text-sm text-slate-300 hover:bg-slate-800">Transactions</a>
-            <a href="#" class="block rounded-lg px-4 py-3 text-sm text-slate-300 hover:bg-slate-800">Reports</a>
-            <a href="#" class="block rounded-lg px-4 py-3 text-sm text-slate-300 hover:bg-slate-800">Settings</a>
+            <a href="{{ isset($tenant) ? route('workspaces.purchase-orders.index', $tenant->slug) : route('login') }}" class="block rounded-lg px-4 py-3 text-sm text-slate-300 hover:bg-slate-800">Purchasing</a>
+            <a href="{{ route('login') }}" class="block rounded-lg px-4 py-3 text-sm text-slate-300 hover:bg-slate-800">Reports</a>
+            <a href="{{ route('login') }}" class="block rounded-lg px-4 py-3 text-sm text-slate-300 hover:bg-slate-800">Settings</a>
         </nav>
     </aside>
 
