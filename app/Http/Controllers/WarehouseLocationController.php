@@ -31,10 +31,16 @@ class WarehouseLocationController extends Controller
 
     public function store(Request $request, Tenant $tenant, Branch $branch, Warehouse $warehouse): RedirectResponse
     {
-        $warehouse->locations()->create([
-            ...$this->validatedData($request, $tenant, $warehouse),
-            'tenant_id' => $tenant->id,
-        ]);
+        $data = $this->validatedData($request, $tenant, $warehouse);
+
+        DB::transaction(function () use ($tenant, $warehouse, $data): void {
+            $lockedWarehouse = Warehouse::query()->where('tenant_id', $tenant->id)->whereKey($warehouse->id)->lockForUpdate()->firstOrFail();
+            abort_unless($lockedWarehouse->status === 'active', 422, 'Storage locations can only be added to an active warehouse.');
+            $lockedWarehouse->locations()->create([
+                ...$data,
+                'tenant_id' => $tenant->id,
+            ]);
+        });
 
         return redirect()->route('workspaces.branches.warehouses.locations.index', [$tenant->slug, $branch->id, $warehouse->id])
             ->with('status', 'Warehouse location created successfully.');
