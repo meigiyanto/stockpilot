@@ -75,7 +75,7 @@ This seeder promotes an existing account; it does not create a user.
 
 ## Midtrans
 
-Set `MIDTRANS_SERVER_KEY`, `MIDTRANS_CLIENT_KEY`, and `MIDTRANS_IS_PRODUCTION` in the environment. Configure the Midtrans notification URL to:
+Set `MIDTRANS_SERVER_KEY`, `MIDTRANS_SIGNATURE_KEY`, `MIDTRANS_CLIENT_KEY`, and `MIDTRANS_IS_PRODUCTION` in the environment. The Signature Secret Key is distinct from the Server Key and is used to verify webhooks. Configure the Midtrans notification URL to:
 
 `https://your-domain.example/webhooks/midtrans`
 
