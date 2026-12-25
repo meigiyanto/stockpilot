@@ -247,7 +247,6 @@ class MidtransService
                     'status' => 'cancelled',
                     'cancelled_at' => now(),
                     'ends_at' => now(),
-                    'cancel_at_period_end' => false,
                 ]);
             }
 
