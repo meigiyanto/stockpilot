@@ -177,7 +177,7 @@ class SalesOrderController extends Controller
                     $tenant,
                     $item->product,
                     $warehouse,
-                    (float) $item->quantity,
+                    (string) $item->quantity,
                     $request->user(),
                     'sale',
                     $order->order_number,
