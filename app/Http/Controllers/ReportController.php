@@ -70,7 +70,7 @@ class ReportController extends Controller
             ->withQueryString();
 
         $purchaseOrders = $tenant->purchaseOrders()
-            ->with('supplier')
+            ->with(['supplier', 'items'])
             ->whereIn('status', ['partially_received', 'received'])
             ->when($filters['date_from'] ?? null, fn ($query, $date) => $query->whereDate('created_at', '>=', $date))
             ->when($filters['date_to'] ?? null, fn ($query, $date) => $query->whereDate('created_at', '<=', $date))
