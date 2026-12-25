@@ -163,26 +163,47 @@ class BillingController extends Controller
     {
         $cancelledImmediately = DB::transaction(function () use ($tenant): bool {
             Tenant::query()->whereKey($tenant->id)->lockForUpdate()->firstOrFail();
-            $subscription = $tenant->subscriptions()
+            $subscriptions = $tenant->subscriptions()
                 ->where('status', 'active')
-                ->where(fn ($query) => $query->whereNull('starts_at')->orWhere('starts_at', '<=', now()))
-                ->where(fn ($query) => $query->whereNull('ends_at')->orWhere('ends_at', '>', now()))
+                ->orderBy('starts_at')
+                ->orderBy('id')
                 ->lockForUpdate()
-                ->latest('starts_at')
-                ->firstOrFail();
+                ->get();
+            $now = now();
+            $currentSubscription = $subscriptions->filter(fn (Subscription $subscription): bool =>
+                (! $subscription->starts_at || $subscription->starts_at->lessThanOrEqualTo($now))
+                && (! $subscription->ends_at || $subscription->ends_at->greaterThan($now))
+            )->sortByDesc('starts_at')->first();
+            $futureSubscriptions = $subscriptions->filter(fn (Subscription $subscription): bool =>
+                $subscription->starts_at && $subscription->starts_at->greaterThan($now)
+            );
 
-            if ($subscription->ends_at === null) {
-                $subscription->update([
+            foreach ($futureSubscriptions as $futureSubscription) {
+                $futureSubscription->update([
                     'status' => 'cancelled',
-                    'cancelled_at' => now(),
-                    'ends_at' => now(),
+                    'cancelled_at' => $now,
+                    'ends_at' => $now,
+                    'cancel_at_period_end' => false,
+                ]);
+            }
+
+            if (! $currentSubscription) {
+                abort_if($futureSubscriptions->isEmpty(), 404);
+                return true;
+            }
+
+            if ($currentSubscription->ends_at === null) {
+                $currentSubscription->update([
+                    'status' => 'cancelled',
+                    'cancelled_at' => $now,
+                    'ends_at' => $now,
                     'cancel_at_period_end' => false,
                 ]);
 
                 return true;
             }
 
-            $subscription->update(['cancel_at_period_end' => true]);
+            $currentSubscription->update(['cancel_at_period_end' => true]);
 
             return false;
         });
