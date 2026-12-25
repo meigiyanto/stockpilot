@@ -10,7 +10,7 @@ class Subscription extends Model
 {
     protected $fillable = [
         'tenant_id', 'subscription_plan_id', 'status', 'billing_cycle',
-        'starts_at', 'ends_at', 'cancelled_at', 'cancel_at_period_end',
+        'starts_at', 'ends_at', 'cancelled_at',
         'provider', 'provider_subscription_id',
     ];
 
@@ -20,7 +20,6 @@ class Subscription extends Model
             'starts_at' => 'datetime',
             'ends_at' => 'datetime',
             'cancelled_at' => 'datetime',
-            'cancel_at_period_end' => 'boolean',
         ];
     }
 
