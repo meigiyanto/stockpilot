@@ -17,7 +17,6 @@ return new class extends Migration
             $table->dateTime('starts_at')->nullable();
             $table->dateTime('ends_at')->nullable();
             $table->dateTime('cancelled_at')->nullable();
-            $table->boolean('cancel_at_period_end')->default(false);
             $table->string('provider', 32)->nullable();
             $table->string('provider_subscription_id', 100)->nullable();
             $table->timestamps();
