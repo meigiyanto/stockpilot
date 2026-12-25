@@ -39,7 +39,6 @@ APP_URL=https://your-domain.example
 APP_TIMEZONE=UTC
 APP_BUSINESS_TIMEZONE=Asia/Jakarta
 
-Keep `APP_TIMEZONE=UTC` for stored timestamps. `APP_BUSINESS_TIMEZONE` controls local report and audit-log date boundaries.
 LOG_LEVEL=warning
 
 DB_CONNECTION=mysql
@@ -72,6 +71,8 @@ MIDTRANS_CLIENT_KEY=your-production-client-key
 MIDTRANS_IS_PRODUCTION=true
 STOCKPILOT_ADMIN_EMAIL=platform-admin@your-domain.example
 ```
+
+Keep `APP_TIMEZONE=UTC` for stored timestamps. `APP_BUSINESS_TIMEZONE` controls local report and audit-log date boundaries.
 
 Use secrets from the hosting provider's secret manager where available. Do not commit real credentials, `.env`, database dumps, or payment payloads to Git. Keep `APP_DEBUG=false` in production.
 
