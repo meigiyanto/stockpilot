@@ -59,7 +59,6 @@ MAIL_HOST=your-smtp-host
 MAIL_PORT=587
 MAIL_USERNAME=your-smtp-user
 MAIL_PASSWORD=your-smtp-password
-MAIL_SCHEME=tls
 MAIL_FROM_ADDRESS=no-reply@your-domain.example
 MAIL_FROM_NAME=StockPilot
 
