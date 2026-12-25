@@ -76,14 +76,14 @@ class SalesOrderController extends Controller
                 $subtotalCents = DecimalMath::addMoney($subtotalCents, $lineTotalCents);
                 $lineItems[] = [
                     'product_id' => (int) $item['product_id'],
-                    'quantity' => DecimalMath::format(DecimalMath::toScaledUnits($item['quantity'], 4, 999999999999), 4),
-                    'unit_price' => DecimalMath::format(DecimalMath::toScaledUnits($item['unit_price'], 2, 9999999999999), 2),
+                    'quantity' => DecimalMath::format(DecimalMath::toScaledUnits($item['quantity'], 4, '999999999999'), 4),
+                    'unit_price' => DecimalMath::format(DecimalMath::toScaledUnits($item['unit_price'], 2, '9999999999999'), 2),
                     'line_total' => DecimalMath::format($lineTotalCents, 2),
                 ];
             }
 
-            $taxCents = DecimalMath::toScaledUnits($data['tax_amount'] ?? '0', 2, 9999999999999);
-            $discountCents = DecimalMath::toScaledUnits($data['discount_amount'] ?? '0', 2, 9999999999999);
+            $taxCents = DecimalMath::toScaledUnits($data['tax_amount'] ?? '0', 2, '9999999999999');
+            $discountCents = DecimalMath::toScaledUnits($data['discount_amount'] ?? '0', 2, '9999999999999');
             $grossCents = DecimalMath::addMoney($subtotalCents, $taxCents);
 
             if ($discountCents > $grossCents) {
