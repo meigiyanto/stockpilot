@@ -19,7 +19,7 @@ Use a dedicated database and database account for StockPilot. Grant only the per
 3. Install frontend dependencies and build assets: `npm ci` then `npm run build`. The resulting `public/build` directory must be deployed with the release.
 4. Create the production `.env` outside version control. Generate `APP_KEY` once and preserve it across deployments.
 5. Configure the database, mail transport, session, cache, queue, and Midtrans values described below.
-6. Ensure `storage/` and `bootstrap/cache/` are writable by the PHP-FPM user.
+6. Ensure `storage/`, `storage/logs/`, `storage/framework/views/`, and `bootstrap/cache/` are writable by the PHP-FPM user.
 7. Run `php artisan migrate --force` after taking a database backup.
 8. Run `php artisan db:seed --force` on the first installation to create the Free plan and apply the configured platform administrator. The seeder is designed to be safe to run again.
 9. Run `php artisan storage:link` if public file uploads are enabled by the deployment.
@@ -111,7 +111,7 @@ php artisan config:cache
 php artisan db:seed --class=PlatformAdminSeeder --force
 ```
 
-Refresh the cached configuration after changing `STOCKPILOT_ADMIN_EMAIL`. The seeder does not create an account and will warn if the email does not match an existing user. Protect this account with a unique password and secure email access.
+Refresh the cached configuration after changing `STOCKPILOT_ADMIN_EMAIL`. The seeder does not create an account and will warn if the email does not match an existing user. Protect this account with a unique password and secure email access. Then run `php artisan stockpilot:preflight` and resolve every failed check before go-live.
 
 ## 7. Midtrans
 
