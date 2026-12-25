@@ -9,6 +9,7 @@ use App\Services\TenantLimitService;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
 
 class WarehouseController extends Controller
@@ -29,11 +30,14 @@ class WarehouseController extends Controller
 
     public function store(Request $request, Tenant $tenant, Branch $branch, TenantLimitService $limits): RedirectResponse
     {
-        $limits->assertCanCreate($tenant, 'warehouses');
-        $branch->warehouses()->create([
-            ...$this->validatedData($request, $tenant),
-            'tenant_id' => $tenant->id,
-        ]);
+        DB::transaction(function () use ($tenant, $branch, $limits, $request): void {
+            Tenant::query()->whereKey($tenant->id)->lockForUpdate()->firstOrFail();
+            $limits->assertCanCreate($tenant, 'warehouses');
+            $branch->warehouses()->create([
+                ...$this->validatedData($request, $tenant),
+                'tenant_id' => $tenant->id,
+            ]);
+        });
 
         return redirect()->route('workspaces.branches.warehouses.index', [$tenant->slug, $branch->id])
             ->with('status', 'Warehouse created successfully.');
