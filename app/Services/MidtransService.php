@@ -84,24 +84,28 @@ class MidtransService
             }
         }
 
-        $serverKey = trim((string) config('services.midtrans.server_key'));
+        $signatureKey = trim((string) config('services.midtrans.signature_key'));
         $expectedSignature = hash(
             'sha512',
             (string) $notification['order_id'].
             (string) $notification['status_code'].
             (string) $notification['gross_amount'].
-            $serverKey,
+            $signatureKey,
         );
 
-        if ($serverKey === '' || ! hash_equals($expectedSignature, (string) $notification['signature_key'])) {
+        if ($signatureKey === '' || ! hash_equals($expectedSignature, (string) $notification['signature_key'])) {
             throw new HttpException(403, 'Invalid payment notification signature.');
         }
 
         $transactionStatus = (string) $notification['transaction_status'];
-        $supportedStatuses = ['settlement', 'capture', 'pending', 'expire', 'cancel', 'deny', 'failure', 'refund', 'partial_refund'];
+        $supportedStatuses = ['authorize', 'settlement', 'capture', 'pending', 'expire', 'cancel', 'deny', 'failure', 'refund', 'partial_refund', 'chargeback', 'partial_chargeback'];
 
         if (! in_array($transactionStatus, $supportedStatuses, true)) {
             throw new HttpException(422, 'Unsupported payment notification status.');
+        }
+
+        if (in_array($transactionStatus, ['settlement', 'capture'], true) && (string) $notification['status_code'] !== '200') {
+            throw new HttpException(422, 'Successful payment notifications must have status code 200.');
         }
 
         if (isset($notification['currency']) && strtoupper((string) $notification['currency']) !== 'IDR') {
@@ -122,14 +126,19 @@ class MidtransService
                 throw new HttpException(422, 'Payment amount does not match the invoice.');
             }
 
-            if (in_array($payment->status, ['refunded', 'partially_refunded'], true)) {
-                if ($payment->status === 'refunded' || $transactionStatus !== 'refund') {
+            if (in_array($payment->status, ['refunded', 'chargeback'], true)) {
+                return $payment;
+            }
+
+            if (in_array($payment->status, ['partially_refunded', 'partially_disputed'], true)) {
+                $allowedNextStatus = $payment->status === 'partially_refunded' ? 'refund' : 'chargeback';
+                if ($transactionStatus !== $allowedNextStatus) {
                     return $payment;
                 }
             }
 
             if (in_array($payment->status, ['paid', 'partially_refunded'], true)
-                && ! in_array($transactionStatus, ['refund', 'partial_refund'], true)) {
+                && ! in_array($transactionStatus, ['refund', 'partial_refund', 'chargeback', 'partial_chargeback'], true)) {
                 return $payment;
             }
 
@@ -137,13 +146,15 @@ class MidtransService
             $fraudStatus = (string) ($notification['fraud_status'] ?? '');
             $status = match ($transactionStatus) {
                 'settlement' => 'paid',
-                'capture' => $fraudStatus === 'accept' ? 'paid' : ($fraudStatus === 'challenge' ? 'pending' : 'failed'),
-                'pending' => 'pending',
+                'capture' => in_array($fraudStatus, ['', 'accept'], true) ? 'paid' : ($fraudStatus === 'challenge' ? 'pending' : 'failed'),
+                'authorize', 'pending' => 'pending',
                 'expire' => 'expired',
                 'cancel' => 'cancelled',
                 'deny', 'failure' => 'failed',
                 'refund' => 'refunded',
                 'partial_refund' => 'partially_refunded',
+                'chargeback' => 'chargeback',
+                'partial_chargeback' => 'partially_disputed',
             };
 
             $payment->update([
@@ -152,10 +163,10 @@ class MidtransService
                 'status' => $status,
                 'paid_at' => $status === 'paid' ? ($payment->paid_at ?? now()) : $payment->paid_at,
                 'expired_at' => $status === 'expired' ? ($payment->expired_at ?? now()) : $payment->expired_at,
-                'failure_reason' => in_array($status, ['failed', 'cancelled', 'expired'], true) ? (string) ($notification['status_message'] ?? $transactionStatus) : null,
+                'failure_reason' => in_array($status, ['failed', 'cancelled', 'expired', 'chargeback'], true) ? (string) ($notification['status_message'] ?? $transactionStatus) : null,
                 'provider_payload' => Arr::only($notification, [
                     'transaction_status', 'transaction_id', 'payment_type', 'status_code',
-                    'fraud_status', 'settlement_time', 'transaction_time', 'currency', 'refund_amount',
+                    'fraud_status', 'settlement_time', 'transaction_time', 'currency', 'refund_amount', 'chargeback',
                 ]),
             ]);
 
@@ -208,7 +219,7 @@ class MidtransService
                 }
             } elseif (in_array($status, ['failed', 'cancelled', 'expired'], true) && $subscription->status === 'pending') {
                 $subscription->update(['status' => $status === 'expired' ? 'expired' : 'cancelled']);
-            } elseif ($status === 'refunded' && $subscription->status === 'active') {
+            } elseif (in_array($status, ['refunded', 'chargeback'], true) && $subscription->status === 'active') {
                 $subscription->update([
                     'status' => 'cancelled',
                     'cancelled_at' => now(),
