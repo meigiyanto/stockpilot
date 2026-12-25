@@ -10,12 +10,19 @@ class AuditLogController extends Controller
 {
     public function index(Request $request, Tenant $tenant): View
     {
+        $filters = $request->validate([
+            'event' => ['nullable', 'string', 'max:120'],
+            'user_id' => ['nullable', 'integer'],
+            'date_from' => ['nullable', 'date'],
+            'date_to' => ['nullable', 'date', 'after_or_equal:date_from'],
+        ]);
+
         $logs = $tenant->auditLogs()
             ->with('user')
-            ->when($request->filled('event'), fn ($query) => $query->where('event', 'like', '%'.$request->string('event')->trim().'%'))
-            ->when($request->filled('user_id'), fn ($query) => $query->where('user_id', $request->integer('user_id')))
-            ->when($request->filled('date_from'), fn ($query) => $query->whereDate('created_at', '>=', $request->date('date_from')))
-            ->when($request->filled('date_to'), fn ($query) => $query->whereDate('created_at', '<=', $request->date('date_to')))
+            ->when($filters['event'] ?? null, fn ($query, $event) => $query->where('event', 'like', '%'.$event.'%'))
+            ->when($filters['user_id'] ?? null, fn ($query, $userId) => $query->where('user_id', $userId))
+            ->when($filters['date_from'] ?? null, fn ($query, $date) => $query->whereDate('created_at', '>=', $date))
+            ->when($filters['date_to'] ?? null, fn ($query, $date) => $query->whereDate('created_at', '<=', $date))
             ->latest()
             ->paginate(30)
             ->withQueryString();
