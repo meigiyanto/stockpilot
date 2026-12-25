@@ -155,7 +155,7 @@ class PurchaseOrderController extends Controller
     {
         $data = $request->validate([
             'received_quantities' => ['required', 'array', 'min:1'],
-            'received_quantities.*' => ['required', 'numeric', 'min:0', 'max:999999999999.9999'],
+            'received_quantities.*' => ['required', 'numeric', 'decimal:0,4', 'min:0', 'max:999999999999.9999'],
         ]);
 
         if (collect($data['received_quantities'])->every(fn ($quantity) => (float) $quantity <= 0)) {
@@ -180,8 +180,8 @@ class PurchaseOrderController extends Controller
                 ->firstOrFail();
 
             foreach ($data['received_quantities'] as $itemId => $quantity) {
-                $quantity = (float) $quantity;
-                if ($quantity <= 0) {
+                $quantityUnits = DecimalMath::toScaledUnits($quantity, 4, 999999999999);
+                if ($quantityUnits <= 0) {
                     continue;
                 }
 
@@ -192,8 +192,10 @@ class PurchaseOrderController extends Controller
                     ->lockForUpdate()
                     ->firstOrFail();
 
-                $remaining = (float) $item->quantity - (float) $item->received_quantity;
-                abort_if($quantity > $remaining, 422, 'Received quantity cannot exceed the outstanding quantity for '.$item->product()->value('name').'.');
+                $orderedUnits = DecimalMath::toScaledUnits((string) $item->quantity, 4, 999999999999);
+                $receivedUnits = DecimalMath::toScaledUnits((string) $item->received_quantity, 4, 999999999999);
+                $remainingUnits = $orderedUnits - $receivedUnits;
+                abort_if($quantityUnits > $remainingUnits, 422, 'Received quantity cannot exceed the outstanding quantity for '.$item->product()->value('name').'.');
 
                 $inventory->receive(
                     $tenant,
@@ -202,17 +204,17 @@ class PurchaseOrderController extends Controller
                     $quantity,
                     $request->user(),
                     'receipt',
-                    (float) $item->unit_cost,
+                    (string) $item->unit_cost,
                     $order->order_number,
                     'Goods received against purchase order '.$order->order_number,
                     $location,
                 );
 
-                $item->update(['received_quantity' => number_format((float) $item->received_quantity + $quantity, 4, '.', '')]);
+                $item->update(['received_quantity' => DecimalMath::format($receivedUnits + $quantityUnits, 4)]);
             }
 
             $allReceived = $order->items()->get()->every(
-                fn (PurchaseOrderItem $item): bool => (float) $item->received_quantity >= (float) $item->quantity
+                fn (PurchaseOrderItem $item): bool => DecimalMath::toScaledUnits((string) $item->received_quantity, 4, 999999999999) >= DecimalMath::toScaledUnits((string) $item->quantity, 4, 999999999999)
             );
 
             $order->update(['status' => $allReceived ? 'received' : 'partially_received']);
