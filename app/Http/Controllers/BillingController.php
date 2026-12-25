@@ -71,9 +71,24 @@ class BillingController extends Controller
                 abort_unless($lockedPlan->is_active && ($data['billing_cycle'] === 'yearly' ? $lockedPlan->yearly_price : $lockedPlan->monthly_price) === 0, 409, 'The selected plan is no longer available at this price.');
                 Tenant::query()->whereKey($tenant->id)->lockForUpdate()->firstOrFail();
                 abort_if($tenant->subscriptions()->where('status', 'pending')->lockForUpdate()->exists(), 409, 'A payment is already awaiting completion.');
-                $tenant->subscriptions()->where('status', 'active')->lockForUpdate()->get()->each(function (Subscription $current): void {
-                    $current->update(['status' => 'cancelled', 'cancelled_at' => now(), 'ends_at' => now(), 'cancel_at_period_end' => false]);
-                });
+                $activeSubscriptions = $tenant->subscriptions()
+                    ->with('plan')
+                    ->where('status', 'active')
+                    ->where(fn ($query) => $query->whereNull('ends_at')->orWhere('ends_at', '>', now()))
+                    ->lockForUpdate()
+                    ->get();
+
+                abort_if(
+                    $activeSubscriptions->contains(fn (Subscription $current): bool => $current->plan?->slug !== 'free'),
+                    409,
+                    'A prepaid paid subscription period is still active or scheduled. Wait until all paid periods end before switching to Free.',
+                );
+
+                abort_if(
+                    $activeSubscriptions->contains(fn (Subscription $current): bool => $current->plan?->slug === 'free'),
+                    409,
+                    'The Free plan is already active.',
+                );
 
                 $tenant->subscriptions()->create([
                     'subscription_plan_id' => $lockedPlan->id,
