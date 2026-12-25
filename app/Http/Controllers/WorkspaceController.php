@@ -2,12 +2,13 @@
 
 namespace App\Http\Controllers;
 
-use App\Models\StockMovement;
 use App\Models\Tenant;
 use Illuminate\Contracts\View\View;
-use Illuminate\Database\Query\JoinClause;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
+use Illuminate\Validation\Rule;
 
 class WorkspaceController extends Controller
 {
@@ -22,6 +23,34 @@ class WorkspaceController extends Controller
         return view('workspaces.index', ['tenants' => $tenants]);
     }
 
+    public function create(): View
+    {
+        return view('workspaces.create');
+    }
+
+    public function store(Request $request): RedirectResponse
+    {
+        $data = $request->validate([
+            'name' => ['required', 'string', 'max:160'],
+            'slug' => ['required', 'string', 'max:180', 'alpha_dash', Rule::unique('tenants', 'slug')],
+        ]);
+
+        $tenant = DB::transaction(function () use ($request, $data): Tenant {
+            $tenant = Tenant::query()->create([
+                'name' => $data['name'],
+                'slug' => Str::slug($data['slug']),
+                'status' => 'active',
+            ]);
+
+            $tenant->users()->attach($request->user(), ['role' => 'owner']);
+
+            return $tenant;
+        });
+
+        return redirect()->route('workspaces.show', $tenant->slug)
+            ->with('status', 'Workspace created successfully.');
+    }
+
     public function show(Request $request, Tenant $tenant): View
     {
         $isTenantOwner = $request->user()->tenants()
@@ -33,7 +62,7 @@ class WorkspaceController extends Controller
 
         if ($isTenantOwner) {
             $lowStockProducts = DB::table('products')
-                ->leftJoin('inventory_stocks', function (JoinClause $join): void {
+                ->leftJoin('inventory_stocks', function ($join): void {
                     $join->on('inventory_stocks.product_id', '=', 'products.id')
                         ->on('inventory_stocks.tenant_id', '=', 'products.tenant_id');
                 })
@@ -53,7 +82,7 @@ class WorkspaceController extends Controller
                 'lowStockCount' => $lowStockProducts->count(),
                 'lowStockProducts' => $lowStockProducts->take(8),
                 'inventoryValue' => DB::table('inventory_stocks')
-                    ->join('products', function (JoinClause $join): void {
+                    ->join('products', function ($join): void {
                         $join->on('products.id', '=', 'inventory_stocks.product_id')
                             ->on('products.tenant_id', '=', 'inventory_stocks.tenant_id');
                     })
@@ -63,7 +92,7 @@ class WorkspaceController extends Controller
                 'totalCustomers' => $tenant->customers()->where('status', 'active')->count(),
                 'pendingPurchases' => $tenant->purchaseOrders()->whereIn('status', ['ordered', 'partially_received'])->count(),
                 'pendingSales' => $tenant->salesOrders()->where('status', 'confirmed')->count(),
-                'recentMovements' => StockMovement::query()
+                'recentMovements' => \App\Models\StockMovement::query()
                     ->with(['product', 'warehouse', 'location', 'creator'])
                     ->where('tenant_id', $tenant->id)
                     ->latest()
