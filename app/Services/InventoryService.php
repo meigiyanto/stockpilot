@@ -53,7 +53,11 @@ class InventoryService
         abort_unless($tenant->users()->whereKey($actor->id)->exists(), 403);
 
         return DB::transaction(function () use ($tenant, $product, $warehouse, $location, $direction, $quantity, $actor, $reason, $unitCost, $reference, $notes): StockMovement {
-            Warehouse::query()->whereKey($warehouse->id)->lockForUpdate()->firstOrFail();
+            $lockedWarehouse = Warehouse::query()->where('tenant_id', $tenant->id)->whereKey($warehouse->id)->lockForUpdate()->firstOrFail();
+
+            if ($direction === 'in' && $lockedWarehouse->status !== 'active') {
+                throw ValidationException::withMessages(['warehouse_id' => 'Stock cannot be received into an inactive warehouse.']);
+            }
 
             if ($location === null) {
                 $location = $warehouse->locations()->firstOrCreate(
