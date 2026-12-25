@@ -72,19 +72,28 @@ class ProductController extends Controller
     public function update(Request $request, Tenant $tenant, Product $product): RedirectResponse
     {
         $data = $this->validatedData($request, $tenant, $product);
-        $hasHistory = $product->purchaseOrderItems()->exists()
-            || $product->salesOrderItems()->exists()
-            || $product->stockTransferItems()->exists()
-            || $product->stockAdjustmentItems()->exists()
-            || $product->inventoryStocks()->exists()
-            || $product->stockMovements()->exists();
 
-        if ($hasHistory) {
-            abort_if((int) $data['unit_id'] !== (int) $product->unit_id, 422, 'A product unit cannot change after inventory or transaction history exists.');
-            abort_if($product->track_inventory && ! $data['track_inventory'], 422, 'Inventory tracking cannot be disabled after inventory or transaction history exists.');
-        }
+        DB::transaction(function () use ($tenant, $product, $data): void {
+            $lockedProduct = Product::query()
+                ->where('tenant_id', $tenant->id)
+                ->whereKey($product->id)
+                ->lockForUpdate()
+                ->firstOrFail();
 
-        $product->update($data);
+            $hasHistory = $lockedProduct->purchaseOrderItems()->exists()
+                || $lockedProduct->salesOrderItems()->exists()
+                || $lockedProduct->stockTransferItems()->exists()
+                || $lockedProduct->stockAdjustmentItems()->exists()
+                || $lockedProduct->inventoryStocks()->exists()
+                || $lockedProduct->stockMovements()->exists();
+
+            if ($hasHistory) {
+                abort_if((int) $data['unit_id'] !== (int) $lockedProduct->unit_id, 422, 'A product unit cannot change after inventory or transaction history exists.');
+                abort_if($lockedProduct->track_inventory && ! $data['track_inventory'], 422, 'Inventory tracking cannot be disabled after inventory or transaction history exists.');
+            }
+
+            $lockedProduct->update($data);
+        });
 
         return redirect()->route('workspaces.products.index', $tenant->slug)
             ->with('status', 'Product updated successfully.');
