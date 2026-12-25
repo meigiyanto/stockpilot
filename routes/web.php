@@ -77,7 +77,7 @@ Route::middleware(['auth', 'verified'])->group(function (): void {
         Route::patch('/members/{user}', [TenantMemberController::class, 'update'])->name('members.update');
         Route::delete('/members/{user}', [TenantMemberController::class, 'destroy'])->name('members.destroy');
 
-        Route::middleware('tenant.owner')->group(function (): void {
+        Route::middleware(['tenant.owner', 'subscription.active'])->group(function (): void {
             Route::get('/inventory', [InventoryController::class, 'index'])->name('inventory.index');
             Route::post('/inventory/adjust', [InventoryController::class, 'adjust'])->name('inventory.adjust');
             Route::get('/audit-logs', [AuditLogController::class, 'index'])->name('audit-logs.index');
