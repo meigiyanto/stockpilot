@@ -59,7 +59,7 @@ class BillingController extends Controller
         }
 
         if ($amount === 0) {
-            DB::transaction(function () use ($tenant, $plan, $data, $amount): void {
+            DB::transaction(function () use ($tenant, $plan, $data): void {
                 $lockedPlan = SubscriptionPlan::query()->whereKey($plan->id)->lockForUpdate()->firstOrFail();
                 abort_unless($lockedPlan->is_active && ($data['billing_cycle'] === 'yearly' ? $lockedPlan->yearly_price : $lockedPlan->monthly_price) === 0, 409, 'The selected plan is no longer available at this price.');
                 Tenant::query()->whereKey($tenant->id)->lockForUpdate()->firstOrFail();
