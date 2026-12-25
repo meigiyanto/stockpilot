@@ -7,6 +7,9 @@
     <a href="/" class="text-2xl font-bold text-slate-900">StockPilot</a>
     <div class="mt-6 rounded-xl border border-slate-200 bg-white p-6 shadow-sm">
         <h1 class="text-xl font-semibold text-slate-900">Sign in to your account</h1>
+        @if (session('status'))
+            <div class="mt-4 rounded-lg bg-green-50 p-3 text-sm text-green-700">{{ session('status') }}</div>
+        @endif
         @if ($errors->any())
             <div class="mt-4 rounded-lg bg-red-50 p-3 text-sm text-red-700">{{ $errors->first() }}</div>
         @endif
