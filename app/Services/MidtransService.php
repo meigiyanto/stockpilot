@@ -228,6 +228,7 @@ class MidtransService
                         'amount' => $payment->amount,
                         'currency' => $payment->currency,
                         'transaction_status' => $transactionStatus,
+                        'subscription_status' => $subscription->status,
                         'refund_amount' => $notification['refund_amount'] ?? null,
                     ],
                 ]);
