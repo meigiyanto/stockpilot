@@ -44,6 +44,7 @@ class SubscriptionPlanController extends Controller
         $data = $this->validatedData($request, $plan);
         $data['features'] = $this->features($data['features_text'] ?? '');
         unset($data['features_text']);
+        $this->protectFreePlan($plan, $data);
 
         $plan->update($data);
 
@@ -75,6 +76,11 @@ class SubscriptionPlanController extends Controller
             'is_active' => ['required', 'boolean'],
             'sort_order' => ['required', 'integer', 'min:0', 'max:100000'],
         ]);
+    }
+
+    private function protectFreePlan(SubscriptionPlan $plan, array $data): void
+    {
+        abort_if($plan->slug === 'free' && (! $data['is_active'] || (int) $data['monthly_price'] !== 0 || (int) ($data['yearly_price'] ?? 0) !== 0), 422, 'The built-in Free plan must remain active and free.');
     }
 
     private function features(string $text): array
