@@ -1,28 +1,28 @@
 <?php
 
-namespace App\Services;
+namespace App\\Services;
 
-use App\Models\AuditLog;
-use App\Models\Payment;
-use App\Models\Subscription;
-use App\Models\Tenant;
-use App\Models\User;
-use App\Models\SubscriptionPlan;
-use Illuminate\Support\Arr;
-use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Http;
+use App\\Models\\AuditLog;
+use App\\Models\\Payment;
+use App\\Models\\Subscription;
+use App\\Models\\Tenant;
+use App\\Models\\User;
+use App\\Models\\SubscriptionPlan;
+use Illuminate\\Support\\Arr;
+use Illuminate\\Support\\Facades\\DB;
+use Illuminate\\Support\\Facades\\Http;
 use RuntimeException;
-use Symfony\Component\HttpKernel\Exception\HttpException;
+use Symfony\\Component\\HttpKernel\\Exception\\HttpException;
 
 class MidtransService
 {
     public function createSnapTransaction(Payment $payment, Tenant $tenant, User $user, SubscriptionPlan $plan): array
     {
-        if ($payment->currency !== 'IDR') {
+        if ($payment->currency !== 'IDR' || $plan->currency !== 'IDR') {
             throw new RuntimeException('Midtrans checkout currently supports IDR only.');
         }
 
-        $serverKey = (string) config('services.midtrans.server_key');
+        $serverKey = trim((string) config('services.midtrans.server_key'));
 
         if ($serverKey === '') {
             throw new RuntimeException('Midtrans server key is not configured.');
@@ -84,7 +84,7 @@ class MidtransService
             }
         }
 
-        $serverKey = (string) config('services.midtrans.server_key');
+        $serverKey = trim((string) config('services.midtrans.server_key'));
         $expectedSignature = hash(
             'sha512',
             (string) $notification['order_id'].
@@ -97,25 +97,42 @@ class MidtransService
             throw new HttpException(403, 'Invalid payment notification signature.');
         }
 
-        return DB::transaction(function () use ($notification): Payment {
+        $transactionStatus = (string) $notification['transaction_status'];
+        $supportedStatuses = ['settlement', 'capture', 'pending', 'expire', 'cancel', 'deny', 'failure', 'refund', 'partial_refund'];
+
+        if (! in_array($transactionStatus, $supportedStatuses, true)) {
+            throw new HttpException(422, 'Unsupported payment notification status.');
+        }
+
+        if (isset($notification['currency']) && strtoupper((string) $notification['currency']) !== 'IDR') {
+            throw new HttpException(422, 'Unsupported payment currency.');
+        }
+
+        return DB::transaction(function () use ($notification, $transactionStatus): Payment {
             $payment = Payment::query()
                 ->where('order_id', (string) $notification['order_id'])
                 ->lockForUpdate()
                 ->firstOrFail();
 
-            $notifiedAmount = number_format((float) $notification['gross_amount'], 2, '.', '');
-            $expectedAmount = number_format((float) $payment->amount, 2, '.', '');
+            $notifiedAmount = $this->normalizeIdrAmount($notification['gross_amount']);
+            $expectedAmount = $this->normalizeIdrAmount((string) $payment->amount);
 
-            if ($notifiedAmount !== $expectedAmount) {
+            if ($notifiedAmount === null || $expectedAmount === null || $notifiedAmount !== $expectedAmount) {
                 throw new HttpException(422, 'Payment amount does not match the invoice.');
             }
 
-            if ($payment->status === 'paid' && ! in_array($notification['transaction_status'], ['refund', 'partial_refund'], true)) {
+            if (in_array($payment->status, ['refunded', 'partially_refunded'], true)) {
+                if ($payment->status === 'refunded' || $transactionStatus !== 'refund') {
+                    return $payment;
+                }
+            }
+
+            if (in_array($payment->status, ['paid', 'partially_refunded'], true)
+                && ! in_array($transactionStatus, ['refund', 'partial_refund'], true)) {
                 return $payment;
             }
 
             $previousStatus = $payment->status;
-            $transactionStatus = (string) $notification['transaction_status'];
             $fraudStatus = (string) ($notification['fraud_status'] ?? '');
             $status = match ($transactionStatus) {
                 'settlement' => 'paid',
@@ -124,20 +141,20 @@ class MidtransService
                 'expire' => 'expired',
                 'cancel' => 'cancelled',
                 'deny', 'failure' => 'failed',
-                'refund', 'partial_refund' => 'refunded',
-                default => 'pending',
+                'refund' => 'refunded',
+                'partial_refund' => 'partially_refunded',
             };
 
             $payment->update([
                 'provider_reference' => isset($notification['transaction_id']) ? (string) $notification['transaction_id'] : $payment->provider_reference,
                 'payment_type' => isset($notification['payment_type']) ? (string) $notification['payment_type'] : $payment->payment_type,
                 'status' => $status,
-                'paid_at' => $status === 'paid' ? now() : $payment->paid_at,
-                'expired_at' => $status === 'expired' ? now() : $payment->expired_at,
+                'paid_at' => $status === 'paid' ? ($payment->paid_at ?? now()) : $payment->paid_at,
+                'expired_at' => $status === 'expired' ? ($payment->expired_at ?? now()) : $payment->expired_at,
                 'failure_reason' => in_array($status, ['failed', 'cancelled', 'expired'], true) ? (string) ($notification['status_message'] ?? $transactionStatus) : null,
                 'provider_payload' => Arr::only($notification, [
                     'transaction_status', 'transaction_id', 'payment_type', 'status_code',
-                    'fraud_status', 'settlement_time', 'transaction_time', 'currency',
+                    'fraud_status', 'settlement_time', 'transaction_time', 'currency', 'refund_amount',
                 ]),
             ]);
 
@@ -156,11 +173,14 @@ class MidtransService
                     ->get();
 
                 $startsAt = now();
+
                 foreach ($current as $activeSubscription) {
                     if ((int) $activeSubscription->subscription_plan_id === (int) $subscription->subscription_plan_id
                         && $activeSubscription->ends_at
                         && $activeSubscription->ends_at->isFuture()) {
-                        $startsAt = $activeSubscription->ends_at->copy();
+                        if ($activeSubscription->ends_at->greaterThan($startsAt)) {
+                            $startsAt = $activeSubscription->ends_at->copy();
+                        }
                     } else {
                         $activeSubscription->update([
                             'status' => 'cancelled',
@@ -196,11 +216,32 @@ class MidtransService
                     'event' => 'billing.payment.'.$status,
                     'subject_type' => Payment::class,
                     'subject_id' => (string) $payment->id,
-                    'properties' => ['order_id' => $payment->order_id, 'amount' => $payment->amount, 'currency' => $payment->currency],
+                    'properties' => [
+                        'order_id' => $payment->order_id,
+                        'amount' => $payment->amount,
+                        'currency' => $payment->currency,
+                        'transaction_status' => $transactionStatus,
+                        'refund_amount' => $notification['refund_amount'] ?? null,
+                    ],
                 ]);
             }
 
             return $payment->refresh();
         });
+    }
+
+    private function normalizeIdrAmount(mixed $amount): ?string
+    {
+        $amount = (string) $amount;
+
+        if (! preg_match('/^\\d+(?:\\.\\d{1,2})?$/', $amount)) {
+            return null;
+        }
+
+        [$whole, $fraction] = array_pad(explode('.', $amount, 2), 2, '');
+        $whole = ltrim($whole, '0') ?: '0';
+        $fraction = str_pad($fraction, 2, '0');
+
+        return $whole.'.'.$fraction;
     }
 }
