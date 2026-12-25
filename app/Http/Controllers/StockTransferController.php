@@ -67,6 +67,12 @@ class StockTransferController extends Controller
         }
 
         $transfer = DB::transaction(function () use ($data, $tenant, $request): StockTransfer {
+            $warehouseIds = collect([$data['source_warehouse_id'], $data['destination_warehouse_id']])->unique()->sort()->values();
+            $warehouses = Warehouse::query()->where('tenant_id', $tenant->id)->whereIn('id', $warehouseIds)->orderBy('id')->lockForUpdate()->get()->keyBy('id');
+            abort_unless($warehouses->count() === $warehouseIds->count() && $warehouses->every(fn (Warehouse $warehouse): bool => $warehouse->status === 'active'), 422, 'Both warehouses must be active.');
+            $locations = WarehouseLocation::query()->where('tenant_id', $tenant->id)->whereIn('id', [$data['source_location_id'], $data['destination_location_id']])->orderBy('id')->lockForUpdate()->get()->keyBy('id');
+            abort_unless($locations->count() === 2 && $locations->every(fn (WarehouseLocation $location): bool => $location->status === 'active'), 422, 'Both storage locations must be active.');
+
             $transfer = $tenant->stockTransfers()->create([
                 'source_warehouse_id' => $data['source_warehouse_id'],
                 'source_location_id' => $data['source_location_id'],
