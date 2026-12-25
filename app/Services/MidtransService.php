@@ -67,8 +67,17 @@ class MidtransService
 
         $data = $response->json();
 
-        if (! is_array($data) || empty($data['token']) || empty($data['redirect_url'])) {
+        if (! is_array($data) || ! is_string($data['token'] ?? null) || ! is_string($data['redirect_url'] ?? null)) {
             throw new RuntimeException('Midtrans returned an incomplete checkout response.');
+        }
+
+        $checkoutUrl = parse_url($data['redirect_url']);
+        $expectedHost = config('services.midtrans.is_production')
+            ? 'app.midtrans.com'
+            : 'app.sandbox.midtrans.com';
+
+        if (($checkoutUrl['scheme'] ?? null) !== 'https' || ($checkoutUrl['host'] ?? null) !== $expectedHost) {
+            throw new RuntimeException('Midtrans returned an unexpected checkout URL.');
         }
 
         return [
