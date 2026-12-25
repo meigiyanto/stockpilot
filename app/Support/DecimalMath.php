@@ -2,13 +2,16 @@
 
 namespace App\Support;
 
+use Brick\Math\BigDecimal;
+use Brick\Math\BigInteger;
+use Brick\Math\RoundingMode;
 use OverflowException;
 
 final class DecimalMath
 {
-    public const MAX_MONEY_MINOR = 999999999999999;
+    public const MAX_MONEY_MINOR = '999999999999999';
 
-    public static function toScaledUnits(string|int|float $value, int $decimalPlaces, int $maxWhole): int
+    public static function toScaledUnits(string|int|float $value, int $decimalPlaces, string|int $maxWhole): BigInteger
     {
         $value = (string) $value;
 
@@ -16,55 +19,57 @@ final class DecimalMath
             throw new OverflowException('The decimal value has an unsupported format.');
         }
 
-        [$whole, $fraction] = array_pad(explode('.', $value, 2), 2, '');
-        $whole = ltrim($whole, '0') ?: '0';
+        $scaled = BigDecimal::of($value)->toScale($decimalPlaces, RoundingMode::Unnecessary)->getUnscaledValue();
+        $maximum = BigInteger::of($maxWhole)->multipliedBy(BigInteger::ten()->power($decimalPlaces));
 
-        if ((int) $whole > $maxWhole) {
+        if ($scaled->getSign() < 0 || $scaled->compareTo($maximum) > 0) {
             throw new OverflowException('The decimal value exceeds the supported limit.');
         }
 
-        $factor = 10 ** $decimalPlaces;
-
-        return ((int) $whole * $factor) + (int) str_pad($fraction, $decimalPlaces, '0');
+        return $scaled;
     }
 
-    public static function format(int $units, int $decimalPlaces): string
+    public static function format(BigInteger|string|int $units, int $decimalPlaces): string
     {
-        $factor = 10 ** $decimalPlaces;
-
-        return intdiv($units, $factor).'.'.str_pad((string) ($units % $factor), $decimalPlaces, '0', STR_PAD_LEFT);
+        return BigDecimal::ofUnscaledValue($units, $decimalPlaces)->toScale($decimalPlaces)->toString();
     }
 
-    public static function lineTotalMinor(string|int|float $quantity, string|int|float $unitPrice): int
+    public static function lineTotalMinor(string|int|float $quantity, string|int|float $unitPrice): BigInteger
     {
-        $quantityUnits = self::toScaledUnits($quantity, 4, 999999999999);
-        $unitPriceMinor = self::toScaledUnits($unitPrice, 2, 9999999999999);
-        $wholeQuantity = intdiv($quantityUnits, 10000);
-        $fractionalQuantity = $quantityUnits % 10000;
+        $quantityUnits = self::toScaledUnits($quantity, 4, '999999999999');
+        $unitPriceMinor = self::toScaledUnits($unitPrice, 2, '9999999999999');
+        $totalMinor = $quantityUnits
+            ->multipliedBy($unitPriceMinor)
+            ->plus('5000')
+            ->dividedBy('10000', RoundingMode::Down);
 
-        if ($unitPriceMinor > 0 && $wholeQuantity > intdiv(self::MAX_MONEY_MINOR, $unitPriceMinor)) {
+        if ($totalMinor->compareTo(self::MAX_MONEY_MINOR) > 0) {
             throw new OverflowException('The order line total exceeds the supported monetary limit.');
         }
 
-        $wholeTotal = $wholeQuantity * $unitPriceMinor;
-        $priceWhole = intdiv($unitPriceMinor, 10000);
-        $priceRemainder = $unitPriceMinor % 10000;
-        $fractionalTotal = ($fractionalQuantity * $priceWhole)
-            + intdiv(($fractionalQuantity * $priceRemainder) + 5000, 10000);
-
-        if ($fractionalTotal > self::MAX_MONEY_MINOR - $wholeTotal) {
-            throw new OverflowException('The order line total exceeds the supported monetary limit.');
-        }
-
-        return $wholeTotal + $fractionalTotal;
+        return $totalMinor;
     }
 
-    public static function addMoney(int $left, int $right): int
+    public static function addMoney(BigInteger|string|int $left, BigInteger|string|int $right): BigInteger
     {
-        if ($right < 0 || $left > self::MAX_MONEY_MINOR - $right) {
+        $left = BigInteger::of($left);
+        $right = BigInteger::of($right);
+
+        if ($right->getSign() < 0) {
+            throw new OverflowException('The order total cannot include a negative amount.');
+        }
+
+        $total = $left->plus($right);
+
+        if ($total->compareTo(self::MAX_MONEY_MINOR) > 0) {
             throw new OverflowException('The order total exceeds the supported monetary limit.');
         }
 
-        return $left + $right;
+        return $total;
+    }
+
+    public static function normalizeIdrAmount(string|int|float $value): string
+    {
+        return self::format(self::toScaledUnits($value, 2, '9999999999999'), 2);
     }
 }
