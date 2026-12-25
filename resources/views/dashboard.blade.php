@@ -55,6 +55,13 @@
             </div>
         </header>
 
+        @if (isset($hasActiveSubscription) && ! $hasActiveSubscription && ($isTenantOwner ?? false))
+            <div class="mb-6 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900">
+                <p>This workspace is in read-only mode because it has no effective active subscription.</p>
+                <a href="{{ route('workspaces.billing.index', $tenant->slug) }}" class="font-semibold underline">Review billing and activate a plan</a>
+            </div>
+        @endif
+
         @if (! empty($dashboard))
             <section class="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
                 @foreach ([['Total Products', number_format($dashboard['totalProducts'])], ['Total Warehouses', number_format($dashboard['totalWarehouses'])], ['Low Stock Items', number_format($dashboard['lowStockCount'])], ['Inventory Value', 'Rp '.number_format((float) $dashboard['inventoryValue'], 2, ',', '.')], ['Open Purchase Orders', number_format($dashboard['pendingPurchases'])], ['Orders Awaiting Fulfilment', number_format($dashboard['pendingSales'])]] as $stat)
@@ -66,7 +73,7 @@
                     <div class="border-b border-slate-100 p-5"><h3 class="font-semibold">Recent Stock Movements</h3></div>
                     @forelse ($dashboard['recentMovements'] as $movement)
                         <div class="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 px-5 py-4 last:border-0">
-                            <div><p class="font-medium text-slate-900">{{ $movement->product->name }}</p><p class="mt-1 text-xs text-slate-500">{{ $movement->warehouse->name }} · {{ $movement->location->code }} · {{ $movement->created_at->format('d M Y H:i') }}</p></div>
+                            <div><p class="font-medium text-slate-900">{{ $movement->product->name }}</p><p class="mt-1 text-xs text-slate-500">{{ $movement->warehouse->name }} · {{ $movement->location->code }} · {{ $movement->created_at->timezone(config('app.business_timezone'))->format('d M Y H:i') }}</p></div>
                             <span class="text-sm font-semibold {{ $movement->direction === 'in' ? 'text-green-700' : 'text-red-700' }}">{{ $movement->direction === 'in' ? '+' : '−' }}{{ number_format((float) $movement->quantity, 4, ',', '.') }}</span>
                         </div>
                     @empty
