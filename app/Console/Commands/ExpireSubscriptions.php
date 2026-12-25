@@ -1,12 +1,12 @@
 <?php
 
-namespace App\\Console\\Commands;
+namespace App\Console\Commands;
 
-use App\\Models\\AuditLog;
-use App\\Models\\Payment;
-use App\\Models\\Subscription;
-use Illuminate\\Console\\Command;
-use Illuminate\\Support\\Facades\\DB;
+use App\Models\AuditLog;
+use App\Models\Payment;
+use App\Models\Subscription;
+use Illuminate\Console\Command;
+use Illuminate\Support\Facades\DB;
 
 class ExpireSubscriptions extends Command
 {
