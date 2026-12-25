@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\AuditLog;
+use App\Models\Payment;
 use App\Models\Subscription;
 use App\Models\SubscriptionPlan;
 use App\Models\Tenant;
@@ -134,7 +135,7 @@ class BillingController extends Controller
                 AuditLog::query()->create([
                     'tenant_id' => $tenant->id,
                     'event' => 'billing.payment.checkout_failed',
-                    'subject_type' => get_class($lockedPayment),
+                    'subject_type' => Payment::class,
                     'subject_id' => (string) $lockedPayment->id,
                     'properties' => ['order_id' => $lockedPayment->order_id, 'reason' => 'Checkout initialization failed.'],
                 ]);
