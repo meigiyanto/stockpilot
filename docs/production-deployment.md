@@ -101,10 +101,12 @@ Keep the worker under Supervisor or an equivalent process manager. Monitor faile
 Register and verify the intended administrator account first. Set `STOCKPILOT_ADMIN_EMAIL` to that account's normalized email, then run:
 
 ```bash
+php artisan config:clear
+php artisan config:cache
 php artisan db:seed --class=PlatformAdminSeeder --force
 ```
 
-The seeder does not create an account and will warn if the email does not match an existing user. Protect this account with a unique password and secure email access.
+Refresh the cached configuration after changing `STOCKPILOT_ADMIN_EMAIL`. The seeder does not create an account and will warn if the email does not match an existing user. Protect this account with a unique password and secure email access.
 
 ## 7. Midtrans
 
