@@ -101,10 +101,10 @@ class SalesOrderController extends Controller
                 'created_by' => $request->user()->id,
                 'order_number' => 'SO-TMP-'.Str::upper((string) Str::ulid()),
                 'status' => 'draft',
-                'subtotal' => number_format($subtotalCents / 100, 2, '.', ''),
-                'tax_amount' => number_format($taxCents / 100, 2, '.', ''),
-                'discount_amount' => number_format($discountCents / 100, 2, '.', ''),
-                'total_amount' => number_format(($subtotalCents + $taxCents - $discountCents) / 100, 2, '.', ''),
+                'subtotal' => DecimalMath::format($subtotalCents, 2),
+                'tax_amount' => DecimalMath::format($taxCents, 2),
+                'discount_amount' => DecimalMath::format($discountCents, 2),
+                'total_amount' => DecimalMath::format($totalCents, 2),
                 'notes' => $data['notes'] ?? null,
             ]);
 
