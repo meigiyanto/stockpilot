@@ -14,6 +14,7 @@ return [
     */
 
     'name' => env('APP_NAME', 'Laravel'),
+    'platform_admin_email' => env('STOCKPILOT_ADMIN_EMAIL'),
 
     /*
     |--------------------------------------------------------------------------
