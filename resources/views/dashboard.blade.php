@@ -64,7 +64,7 @@
 
         @if (! empty($dashboard))
             <section class="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-                @foreach ([['Total Products', number_format($dashboard['totalProducts'])], ['Total Warehouses', number_format($dashboard['totalWarehouses'])], ['Low Stock Items', number_format($dashboard['lowStockCount'])], ['Inventory Value', 'Rp '.number_format((float) $dashboard['inventoryValue'], 2, ',', '.')], ['Open Purchase Orders', number_format($dashboard['pendingPurchases'])], ['Orders Awaiting Fulfilment', number_format($dashboard['pendingSales'])]] as $stat)
+                @foreach ([['Total Products', number_format($dashboard['totalProducts'])], ['Total Warehouses', number_format($dashboard['totalWarehouses'])], ['Low Stock Items', number_format($dashboard['lowStockCount'])], ['Inventory Value', 'Rp '.\App\Support\DecimalMath::formatLocalized((string) $dashboard['inventoryValue'], 2, '999999999999999')], ['Open Purchase Orders', number_format($dashboard['pendingPurchases'])], ['Orders Awaiting Fulfilment', number_format($dashboard['pendingSales'])]] as $stat)
                     <div class="rounded-xl border border-slate-200 bg-white p-5 shadow-sm"><p class="text-sm text-slate-500">{{ $stat[0] }}</p><p class="mt-3 text-2xl font-bold text-slate-900">{{ $stat[1] }}</p></div>
                 @endforeach
             </section>
@@ -74,7 +74,7 @@
                     @forelse ($dashboard['recentMovements'] as $movement)
                         <div class="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 px-5 py-4 last:border-0">
                             <div><p class="font-medium text-slate-900">{{ $movement->product->name }}</p><p class="mt-1 text-xs text-slate-500">{{ $movement->warehouse->name }} · {{ $movement->location->code }} · {{ $movement->created_at->timezone(config('app.business_timezone'))->format('d M Y H:i') }}</p></div>
-                            <span class="text-sm font-semibold {{ $movement->direction === 'in' ? 'text-green-700' : 'text-red-700' }}">{{ $movement->direction === 'in' ? '+' : '−' }}{{ number_format((float) $movement->quantity, 4, ',', '.') }}</span>
+                            <span class="text-sm font-semibold {{ $movement->direction === 'in' ? 'text-green-700' : 'text-red-700' }}">{{ $movement->direction === 'in' ? '+' : '−' }}{{ \App\Support\DecimalMath::formatLocalized((string) $movement->quantity, 4, '999999999999') }}</span>
                         </div>
                     @empty
                         <p class="p-6 text-sm text-slate-500">No inventory movements yet.</p>
@@ -83,14 +83,14 @@
                 <div class="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
                     <div class="border-b border-slate-100 p-5"><h3 class="font-semibold">Low Stock Alerts</h3><p class="mt-1 text-xs text-slate-500">Products at or below their configured reorder level.</p></div>
                     @forelse ($dashboard['lowStockProducts'] as $product)
-                        <div class="flex items-center justify-between gap-3 border-b border-slate-100 px-5 py-4 last:border-0"><div><p class="font-medium text-slate-900">{{ $product->name }}</p><p class="mt-1 text-xs text-slate-500">{{ $product->sku }} · Reorder at {{ number_format((float) $product->reorder_level, 4, ',', '.') }}</p></div><span class="text-sm font-semibold text-amber-700">{{ number_format((float) $product->available_quantity, 4, ',', '.') }} on hand</span></div>
+                        <div class="flex items-center justify-between gap-3 border-b border-slate-100 px-5 py-4 last:border-0"><div><p class="font-medium text-slate-900">{{ $product->name }}</p><p class="mt-1 text-xs text-slate-500">{{ $product->sku }} · Reorder at {{ \App\Support\DecimalMath::formatLocalized((string) $product->reorder_level, 4, '999999999999') }}</p></div><span class="text-sm font-semibold text-amber-700">{{ \App\Support\DecimalMath::formatLocalized((string) $product->available_quantity, 4, '999999999999') }} on hand</span></div>
                     @empty
                         <p class="p-6 text-sm text-slate-500">No products are currently below their reorder level.</p>
                     @endforelse
                 </div>
             </section>
             <section class="mt-6 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-                @foreach ([['Active Suppliers', $dashboard['totalSuppliers']], ['Active Customers', $dashboard['totalCustomers']], ['Inventory Value', 'Rp '.number_format((float) $dashboard['inventoryValue'], 2, ',', '.')]] as $stat)
+                @foreach ([['Active Suppliers', $dashboard['totalSuppliers']], ['Active Customers', $dashboard['totalCustomers']], ['Inventory Value', 'Rp '.\App\Support\DecimalMath::formatLocalized((string) $dashboard['inventoryValue'], 2, '999999999999999')]] as $stat)
                     <div class="rounded-xl border border-slate-200 bg-white p-5 shadow-sm"><p class="text-sm text-slate-500">{{ $stat[0] }}</p><p class="mt-3 text-xl font-bold text-slate-900">{{ $stat[1] }}</p></div>
                 @endforeach
                 <a href="{{ route('workspaces.audit-logs.index', $tenant->slug) }}" class="rounded-xl border border-slate-200 bg-white p-5 shadow-sm"><p class="text-sm text-slate-500">Workspace history</p><p class="mt-3 font-semibold text-blue-700">Open audit logs →</p></a>
