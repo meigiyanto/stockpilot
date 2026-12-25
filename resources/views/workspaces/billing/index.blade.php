@@ -29,11 +29,12 @@
         @php($pendingPayment = $pendingSubscription->payments()->latest()->first())
         <section class="mb-8 rounded-xl border border-amber-200 bg-amber-50 p-5">
             <h2 class="font-semibold text-amber-900">Payment awaiting completion</h2><p class="mt-1 text-sm text-amber-800">{{ $pendingSubscription->plan->name }} · {{ ucfirst($pendingSubscription->billing_cycle) }}</p>
+            @if ($pendingPayment?->expired_at)<p class="mt-2 text-xs text-amber-800">Payment expires {{ $pendingPayment->expired_at->timezone(config('app.business_timezone'))->format('d M Y H:i') }}.</p>@endif
             @if ($pendingPayment?->checkout_url)<a href="{{ $pendingPayment->checkout_url }}" class="mt-3 inline-flex rounded-lg bg-amber-700 px-4 py-2 text-sm font-semibold text-white">Continue payment</a>@else<p class="mt-2 text-sm text-amber-800">Checkout is being prepared or awaiting a payment gateway update. Refresh this page shortly.</p>@endif
         </section>
     @endif
     <section class="mb-8">
-        <h2 class="mb-1 text-lg font-semibold text-slate-900">Available plans</h2><p class="mb-4 text-sm text-slate-500">Subscriptions are manually renewed. Subscriptions are manually renewed and never auto-charge. Access continues through each prepaid period; simply do not purchase another period when you no longer need the workspace.</p>
+        <h2 class="mb-1 text-lg font-semibold text-slate-900">Available plans</h2><p class="mb-4 text-sm text-slate-500">Subscriptions are manually renewed and never auto-charge. Access continues through each prepaid period; simply do not purchase another period when you no longer need the workspace.</p>
         <div class="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
             @forelse ($plans as $plan)
                 <article class="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
