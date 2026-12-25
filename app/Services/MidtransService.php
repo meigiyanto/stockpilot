@@ -237,8 +237,8 @@ class MidtransService
                         'status' => 'active',
                         'starts_at' => $startsAt,
                         'ends_at' => $subscription->billing_cycle === 'yearly'
-                            ? $startsAt->copy()->addYear()
-                            : $startsAt->copy()->addMonth(),
+                            ? $startsAt->copy()->addYearNoOverflow()
+                            : $startsAt->copy()->addMonthNoOverflow(),
                         'provider' => 'midtrans',
                     ]);
                 }
