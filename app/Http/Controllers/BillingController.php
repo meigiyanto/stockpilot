@@ -181,41 +181,6 @@ class BillingController extends Controller
         return redirect()->away($payment->checkout_url);
     }
 
-    public function cancel(Tenant $tenant): RedirectResponse
-    {
-        $cancellationResult = DB::transaction(function () use ($tenant): string {
-            Tenant::query()->whereKey($tenant->id)->lockForUpdate()->firstOrFail();
-            abort_if($tenant->subscriptions()->where('status', 'pending')->exists(), 409, 'A payment is awaiting completion. Complete it or wait for it to expire before cancelling the subscription.');
 
-            $subscription = $tenant->subscriptions()
-                ->where('status', 'active')
-                ->where(fn ($query) => $query->whereNull('starts_at')->orWhere('starts_at', '<=', now()))
-                ->where(fn ($query) => $query->whereNull('ends_at')->orWhere('ends_at', '>', now()))
-                ->lockForUpdate()
-                ->latest('starts_at')
-                ->firstOrFail();
-
-            if ($subscription->ends_at === null) {
-                $subscription->update([
-                    'status' => 'cancelled',
-                    'cancelled_at' => now(),
-                    'ends_at' => now(),
-                    'cancel_at_period_end' => false,
-                ]);
-
-                return 'immediate';
-            }
-
-            $subscription->update(['cancel_at_period_end' => true]);
-
-            return 'scheduled';
-        });
-
-        return redirect()->route('workspaces.billing.index', $tenant->slug)
-            ->with('status', match ($cancellationResult) {
-                    'immediate' => 'The Free subscription has been cancelled.',
-                        default => 'Subscription cancellation has been scheduled for the end of the billing period. Any prepaid upcoming subscription period remains valid.',
-            });
-    }
 
 }
