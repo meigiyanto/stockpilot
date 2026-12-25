@@ -55,16 +55,19 @@ class InventoryService
         return DB::transaction(function () use ($tenant, $product, $warehouse, $location, $direction, $quantity, $actor, $reason, $unitCost, $reference, $notes): StockMovement {
             Warehouse::query()->whereKey($warehouse->id)->lockForUpdate()->firstOrFail();
 
-            $location ??= $warehouse->locations()->firstOrCreate(
-                ['code' => 'DEFAULT'],
-                ['tenant_id' => $tenant->id, 'name' => 'Default storage location', 'status' => 'active'],
-            );
+            if ($location === null) {
+                $location = $warehouse->locations()->firstOrCreate(
+                    ['code' => 'DEFAULT'],
+                    ['tenant_id' => $tenant->id, 'name' => 'Default storage location', 'status' => 'active'],
+                );
+            }
 
-            abort_unless(
-                (int) $location->tenant_id === (int) $tenant->id
-                && (int) $location->warehouse_id === (int) $warehouse->id,
-                404,
-            );
+            $location = WarehouseLocation::query()
+                ->whereKey($location->id)
+                ->where('tenant_id', $tenant->id)
+                ->where('warehouse_id', $warehouse->id)
+                ->lockForUpdate()
+                ->firstOrFail();
 
             if ($location->status !== 'active') {
                 throw ValidationException::withMessages(['location_id' => 'The selected storage location is inactive.']);
