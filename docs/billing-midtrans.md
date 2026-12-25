@@ -6,8 +6,8 @@
 - A tenant has an active subscription plan that controls user, product, and warehouse limits.
 - Paid plan checkout uses Midtrans Snap. The application creates a pending subscription and payment before requesting a Snap checkout session.
 - Free plan activation does not create a Midtrans payment.
-- Subscriptions are manually renewed; automatic recurring charges are not enabled. Paid plan changes activate after payment confirmation and cancel the previous active plan at that point.
-- Switching to Free immediately ends paid access without a prorated refund. Use the cancellation action to keep access until the current paid period ends.
+- Subscriptions are manually renewed; automatic recurring charges are not enabled. Paid plan changes activate after payment confirmation and are scheduled after any current or already prepaid subscription periods, so paid time is not discarded.
+- The Free plan can be activated only after all paid subscription periods, including prepaid future periods, have ended. Cancellation schedules the current paid period to end at its existing expiry; it does not cancel or refund a separately prepaid future period.
 - A workspace without an effective active subscription remains readable but enters read-only mode; the billing page remains available for renewal.
 - A verified webhook, not the browser return URL, is the source of truth for payment settlement.
 - Pending payments expire after 24 hours in the application and at Midtrans. The scheduled `subscriptions:expire` command reconciles abandoned pending payments and ended subscriptions.
