@@ -88,10 +88,10 @@ class ProductionPreflight extends Command
 
         $mailDriver = config('mail.default');
         $mailHost = config('mail.mailers.'.$mailDriver.'.host');
-        $mailReady = ! in_array($mailDriver, ['log', 'array'], true) && ($mailDriver !== 'smtp' || filled($mailHost));
+        $mailReady = ! in_array($mailDriver, ['log', 'array'], true) && ($mailDriver !== 'smtp' || filled($mailHost) || filled(config('mail.mailers.smtp.url')));
         $check('Production mail transport', $mailReady, 'Configure a real mail transport and valid credentials for verification and password reset emails.');
 
-        if ($databaseConnected && Schema::hasTable('subscription_plans')) {
+        if ($databaseConnected && Schema::hasTable('subscription_plans') && Schema::hasColumn('subscription_plans', 'slug') && Schema::hasColumn('subscription_plans', 'monthly_price') && Schema::hasColumn('subscription_plans', 'yearly_price')) {
             $hasFreePlan = SubscriptionPlan::query()->where('slug', 'free')->where('is_active', true)->exists();
             $check('Active Free plan', $hasFreePlan, 'Run the SubscriptionPlanSeeder and keep the Free plan active.');
 
@@ -109,9 +109,11 @@ class ProductionPreflight extends Command
             $check('Midtrans live credentials', $midtransReady, $hasPaidPlans ? 'Active paid plans require live Server Key, Client Key, Signature Secret Key, and MIDTRANS_IS_PRODUCTION=true.' : 'No active paid plans; Midtrans credentials are not required yet.');
         }
 
-        if ($databaseConnected && Schema::hasTable('users')) {
+        if ($databaseConnected && Schema::hasTable('users') && Schema::hasColumn('users', 'is_platform_admin')) {
             $hasPlatformAdmin = User::query()->where('is_platform_admin', true)->whereNotNull('email_verified_at')->exists();
             $check('Platform administrator', $hasPlatformAdmin, 'Register and verify the platform admin account, set STOCKPILOT_ADMIN_EMAIL, refresh config cache, and run PlatformAdminSeeder.');
+        } elseif ($databaseConnected) {
+            $check('Platform administrator', false, 'The platform administrator database column is missing; apply all migrations.');
         }
 
         $this->table(['Check', 'Status', 'Details'], $checks);
