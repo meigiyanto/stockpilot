@@ -221,7 +221,6 @@ class MidtransService
                             'status' => 'cancelled',
                             'cancelled_at' => now(),
                             'ends_at' => now(),
-                            'cancel_at_period_end' => false,
                         ]);
 
                         continue;
@@ -239,7 +238,6 @@ class MidtransService
                         ? $startsAt->copy()->addYearNoOverflow()
                         : $startsAt->copy()->addMonthNoOverflow(),
                     'cancelled_at' => null,
-                    'cancel_at_period_end' => false,
                     'provider' => 'midtrans',
                 ]);
             } elseif (in_array($status, ['failed', 'cancelled', 'expired'], true) && $subscription->status === 'pending') {
