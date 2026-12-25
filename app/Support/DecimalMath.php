@@ -55,7 +55,7 @@ final class DecimalMath
         $left = BigInteger::of($left);
         $right = BigInteger::of($right);
 
-        if ($right->getSign() < 0) {
+        if ($left->getSign() < 0 || $right->getSign() < 0) {
             throw new OverflowException('The order total cannot include a negative amount.');
         }
 
