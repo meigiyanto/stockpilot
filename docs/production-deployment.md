@@ -125,6 +125,7 @@ Start with sandbox credentials and a separate non-production environment. Confir
 - Back up user-uploaded files and any non-reproducible storage data.
 - Retain multiple backup generations and periodically perform a restore drill in an isolated environment.
 - Monitor HTTP 5xx rates, PHP-FPM health, database capacity/locks, disk space, scheduler execution, queue failures, and payment webhook failures.
+- Run `php artisan inventory:reconcile` periodically and after inventory migrations. This read-only command compares stock balances with the movement ledger; investigate discrepancies and record approved corrective movements rather than editing balances directly.
 - Rotate logs and restrict access to logs containing email addresses, IP addresses, or provider metadata.
 - Keep a documented rollback release. Database rollback is not automatically safe; prefer forward fixes and restore from a verified backup only under an incident plan.
 
