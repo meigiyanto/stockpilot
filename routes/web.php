@@ -9,6 +9,7 @@ use App\Http\Controllers\ProductController;
 use App\Http\Controllers\TenantMemberController;
 use App\Http\Controllers\UnitController;
 use App\Http\Controllers\WarehouseController;
+use App\Http\Controllers\WarehouseLocationController;
 use App\Http\Controllers\WorkspaceController;
 use App\Models\Tenant;
 use Illuminate\Support\Facades\Route;
@@ -44,6 +45,7 @@ Route::middleware('auth')->group(function (): void {
             Route::post('/inventory/adjust', [InventoryController::class, 'adjust'])->name('inventory.adjust');
             Route::resource('branches', BranchController::class)->except(['show'])->scoped();
             Route::resource('branches.warehouses', WarehouseController::class)->except(['show'])->scoped();
+            Route::resource('branches.warehouses.locations', WarehouseLocationController::class)->except(['show'])->scoped();
             Route::resource('categories', CategoryController::class)->except(['show'])->scoped();
             Route::resource('units', UnitController::class)->except(['show'])->scoped();
             Route::resource('products', ProductController::class)->except(['show'])->scoped();
