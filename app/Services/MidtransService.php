@@ -8,6 +8,7 @@ use App\\Models\\Subscription;
 use App\\Models\\SubscriptionPlan;
 use App\\Models\\Tenant;
 use App\\Models\\User;
+use App\Support\DecimalMath;
 use Illuminate\\Support\\Arr;
 use Illuminate\\Support\\Facades\\DB;
 use Illuminate\\Support\\Facades\\Http;
@@ -124,6 +125,15 @@ class MidtransService
 
             if ($notifiedAmount === null || $expectedAmount === null || $notifiedAmount !== $expectedAmount) {
                 throw new HttpException(422, 'Payment amount does not match the invoice.');
+            }
+
+            if (isset($notification['refund_amount'])) {
+                $refundAmount = $this->normalizeIdrAmount($notification['refund_amount']);
+
+                if ($refundAmount === null
+                    || DecimalMath::toScaledUnits($refundAmount, 2, 9999999999999) > DecimalMath::toScaledUnits($expectedAmount, 2, 9999999999999)) {
+                    throw new HttpException(422, 'Refund amount exceeds the original invoice amount.');
+                }
             }
 
             if (in_array($payment->status, ['refunded', 'chargeback'], true)) {
