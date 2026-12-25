@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\AuditLog;
+use App\Models\SubscriptionPlan;
 use App\Models\Tenant;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\RedirectResponse;
@@ -46,6 +47,21 @@ class WorkspaceController extends Controller
             ]);
 
             $tenant->users()->attach($request->user(), ['role' => 'owner']);
+            $freePlan = SubscriptionPlan::query()->firstOrCreate(
+                ['slug' => 'free'],
+                [
+                    'name' => 'Free', 'currency' => 'IDR', 'monthly_price' => 0,
+                    'yearly_price' => 0, 'max_users' => 2, 'max_products' => 25,
+                    'max_warehouses' => 1, 'features' => ['Product catalog', 'Inventory ledger', 'Basic reports'],
+                    'is_active' => true, 'sort_order' => 0,
+                ],
+            );
+            $tenant->subscriptions()->create([
+                'subscription_plan_id' => $freePlan->id,
+                'status' => 'active',
+                'billing_cycle' => 'monthly',
+                'starts_at' => now(),
+            ]);
 
             return $tenant;
         });
