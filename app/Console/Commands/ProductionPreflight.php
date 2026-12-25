@@ -57,13 +57,17 @@ class ProductionPreflight extends Command
 
         $requiredTables = [
             'users', 'tenants', 'tenant_user', 'subscription_plans', 'subscriptions', 'payments',
-            'branches', 'warehouses', 'warehouse_locations', 'products', 'inventory_stocks',
-            'stock_movements', 'audit_logs',
+            'branches', 'warehouses', 'warehouse_locations', 'categories', 'units', 'products', 'inventory_stocks',
+            'stock_movements', 'suppliers', 'customers', 'purchase_orders', 'purchase_order_items',
+            'sales_orders', 'sales_order_items', 'stock_transfers', 'stock_transfer_items',
+            'stock_adjustments', 'stock_adjustment_items', 'audit_logs', 'sessions', 'cache', 'cache_locks', 'jobs', 'failed_jobs',
         ];
-        $missingTables = array_values(array_filter($requiredTables, fn (string $table): bool => ! Schema::hasTable($table)));
+        $missingTables = $databaseConnected
+            ? array_values(array_filter($requiredTables, fn (string $table): bool => ! Schema::hasTable($table)))
+            : $requiredTables;
         $check('Required schema', $missingTables === [], $missingTables === [] ? 'Required tables are present.' : 'Missing: '.implode(', ', $missingTables).'.');
 
-        if (Schema::hasTable('migrations')) {
+        if ($databaseConnected && Schema::hasTable('migrations')) {
             $ran = DB::table('migrations')->pluck('migration')->all();
             $files = array_map(
                 fn (string $file): string => pathinfo($file, PATHINFO_FILENAME),
@@ -72,20 +76,22 @@ class ProductionPreflight extends Command
             $pending = array_values(array_diff($files, $ran));
             $check('Database migrations', $pending === [], $pending === [] ? 'All migration files have been applied.' : count($pending).' pending migration(s): '.implode(', ', array_slice($pending, 0, 5)).(count($pending) > 5 ? ', …' : ''));
         } else {
-            $check('Database migrations', false, 'The migrations table is missing.');
+            $check('Database migrations', false, $databaseConnected ? 'The migrations table is missing.' : 'Skipped because the database is unreachable.');
         }
 
         $check('Database-backed sessions', config('session.driver') === 'database', 'SESSION_DRIVER should be database.');
         $check('Secure session cookie', config('session.secure') === true, 'SESSION_SECURE_COOKIE must be true behind HTTPS.');
         $check('Encrypted sessions', config('session.encrypt') === true, 'SESSION_ENCRYPT must be true.');
         $check('Database cache', config('cache.default') === 'database', 'CACHE_STORE should be database for shared scheduler locks.');
+        $check('Database queue', config('queue.default') === 'database', 'QUEUE_CONNECTION should be database for reliable background processing.');
         $check('Writable storage', is_writable(storage_path()) && is_writable(base_path('bootstrap/cache')), 'storage/ and bootstrap/cache/ must be writable by the application user.');
 
         $mailDriver = config('mail.default');
         $mailHost = config('mail.mailers.'.$mailDriver.'.host');
-        $check('Production mail transport', $mailDriver !== 'log' && $mailDriver !== 'array' && filled($mailHost), 'Configure a real mail transport for verification and password reset emails.');
+        $mailReady = ! in_array($mailDriver, ['log', 'array'], true) && ($mailDriver !== 'smtp' || filled($mailHost));
+        $check('Production mail transport', $mailReady, 'Configure a real mail transport and valid credentials for verification and password reset emails.');
 
-        if (Schema::hasTable('subscription_plans')) {
+        if ($databaseConnected && Schema::hasTable('subscription_plans')) {
             $hasFreePlan = SubscriptionPlan::query()->where('slug', 'free')->where('is_active', true)->exists();
             $check('Active Free plan', $hasFreePlan, 'Run the SubscriptionPlanSeeder and keep the Free plan active.');
 
@@ -103,7 +109,7 @@ class ProductionPreflight extends Command
             $check('Midtrans live credentials', $midtransReady, $hasPaidPlans ? 'Active paid plans require live Server Key, Client Key, Signature Secret Key, and MIDTRANS_IS_PRODUCTION=true.' : 'No active paid plans; Midtrans credentials are not required yet.');
         }
 
-        if (Schema::hasTable('users')) {
+        if ($databaseConnected && Schema::hasTable('users')) {
             $hasPlatformAdmin = User::query()->where('is_platform_admin', true)->exists();
             $check('Platform administrator', $hasPlatformAdmin, 'Register and verify the platform admin account, set STOCKPILOT_ADMIN_EMAIL, refresh config cache, and run PlatformAdminSeeder.');
         }
