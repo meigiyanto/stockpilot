@@ -13,7 +13,7 @@ class ReconcileInventoryLedger extends Command
 
     public function handle(): int
     {
-        $tenantOption = $tenantOption;
+        $tenantOption = $this->option('tenant');
 
         if ($tenantOption !== null && ! ctype_digit((string) $tenantOption)) {
             $this->error('The --tenant option must be a numeric tenant ID.');
@@ -34,7 +34,7 @@ class ReconcileInventoryLedger extends Command
                     ->on('ledger.location_id', '=', 'stocks.location_id');
             })
             ->whereRaw('ROUND(stocks.quantity, 4) <> ROUND(COALESCE(ledger.ledger_quantity, 0), 4)')
-            ->when($this->option('tenant'), fn ($builder, $tenantId) => $builder->where('stocks.tenant_id', $tenantId));
+            ->when($tenantOption !== null, fn ($builder) => $builder->where('stocks.tenant_id', $tenantOption));
 
         $orphanQuery = DB::query()
             ->fromSub(clone $ledger, 'ledger')
@@ -45,7 +45,7 @@ class ReconcileInventoryLedger extends Command
                     ->on('stocks.location_id', '=', 'ledger.location_id');
             })
             ->whereNull('stocks.id')
-            ->when($this->option('tenant'), fn ($builder, $tenantId) => $builder->where('ledger.tenant_id', $tenantId));
+            ->when($tenantOption !== null, fn ($builder) => $builder->where('ledger.tenant_id', $tenantOption));
 
         [$balanceMismatchCount, $orphanCount, $balanceRows, $orphanRows] = DB::transaction(function () use ($query, $orphanQuery): array {
             $balanceMismatchCount = (clone $query)->count();
