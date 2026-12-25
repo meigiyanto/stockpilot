@@ -82,6 +82,8 @@ class ProductionPreflight extends Command
         $check('Database-backed sessions', config('session.driver') === 'database', 'SESSION_DRIVER should be database.');
         $check('Secure session cookie', config('session.secure') === true, 'SESSION_SECURE_COOKIE must be true behind HTTPS.');
         $check('Encrypted sessions', config('session.encrypt') === true, 'SESSION_ENCRYPT must be true.');
+        $check('HTTP-only session cookie', config('session.http_only') === true, 'SESSION_HTTP_ONLY must be true.');
+        $check('SameSite session cookie', in_array(config('session.same_site'), ['lax', 'strict'], true), 'SESSION_SAME_SITE should be lax or strict.');
         $check('Database cache', config('cache.default') === 'database', 'CACHE_STORE should be database for shared scheduler locks.');
         $check('Database queue', config('queue.default') === 'database', 'QUEUE_CONNECTION should be database for reliable background processing.');
         $check('Writable storage', is_writable(storage_path()) && is_writable(storage_path('logs')) && is_writable(storage_path('framework/views')) && is_writable(base_path('bootstrap/cache')), 'storage/, storage/logs/, storage/framework/views/, and bootstrap/cache/ must be writable by the application user.');
