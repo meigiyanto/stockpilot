@@ -150,10 +150,10 @@ class MidtransService
             }
 
             $allowedTransitions = match ($payment->status) {
-                'refund_pending' => ['refund', 'chargeback'],
-                'partial_refund_pending' => ['partial_refund', 'refund', 'chargeback'],
-                'partially_refunded' => ['refund', 'chargeback'],
-                'partially_disputed' => ['chargeback', 'refund', 'partial_refund'],
+                'refund_pending' => ['refund', 'partial_chargeback', 'chargeback'],
+                'partial_refund_pending' => ['partial_refund', 'refund', 'partial_chargeback', 'chargeback'],
+                'partially_refunded' => ['partial_refund', 'refund', 'partial_chargeback', 'chargeback'],
+                'partially_disputed' => ['partial_chargeback', 'chargeback', 'refund', 'partial_refund'],
                 default => null,
             };
 
