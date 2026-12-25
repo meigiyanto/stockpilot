@@ -75,10 +75,7 @@ class BillingController extends Controller
         [$subscription, $payment] = DB::transaction(function () use ($tenant, $plan, $data, $amount): array {
             Tenant::query()->whereKey($tenant->id)->lockForUpdate()->firstOrFail();
 
-            $tenant->subscriptions()->where('status', 'pending')->lockForUpdate()->get()->each(function (Subscription $pending): void {
-                $pending->update(['status' => 'cancelled', 'cancelled_at' => now()]);
-                $pending->payments()->where('status', 'pending')->update(['status' => 'cancelled']);
-            });
+            abort_if($tenant->subscriptions()->where('status', 'pending')->lockForUpdate()->exists(), 409, 'A payment is already awaiting completion. Complete or wait for it to expire before choosing another plan.');
 
             $subscription = $tenant->subscriptions()->create([
                 'subscription_plan_id' => $plan->id,
@@ -94,6 +91,7 @@ class BillingController extends Controller
                 'amount' => $amount,
                 'currency' => $plan->currency,
                 'status' => 'pending',
+                'expired_at' => now()->addDay(),
             ]);
 
             return [$subscription, $payment];
