@@ -96,6 +96,13 @@ class SalesOrderController extends Controller
         }
 
         $order = DB::transaction(function () use ($data, $lineItems, $subtotalCents, $taxCents, $discountCents, $totalCents, $tenant, $request): SalesOrder {
+            $warehouse = Warehouse::query()->where('tenant_id', $tenant->id)->whereKey($data['warehouse_id'])->lockForUpdate()->firstOrFail();
+            abort_unless($warehouse->status === 'active', 422, 'The fulfilment warehouse is inactive.');
+            $location = WarehouseLocation::query()->where('tenant_id', $tenant->id)->where('warehouse_id', $warehouse->id)->whereKey($data['location_id'])->lockForUpdate()->firstOrFail();
+            abort_unless($location->status === 'active', 422, 'The fulfilment location is inactive.');
+            $customer = Customer::query()->where('tenant_id', $tenant->id)->whereKey($data['customer_id'])->lockForUpdate()->firstOrFail();
+            abort_unless($customer->status === 'active', 422, 'The customer is inactive.');
+
             $order = $tenant->salesOrders()->create([
                 'customer_id' => $data['customer_id'],
                 'warehouse_id' => $data['warehouse_id'],
