@@ -63,7 +63,7 @@ class BillingController extends Controller
                 Tenant::query()->whereKey($tenant->id)->lockForUpdate()->firstOrFail();
                 abort_if($tenant->subscriptions()->where('status', 'pending')->lockForUpdate()->exists(), 409, 'A payment is already awaiting completion.');
                 $tenant->subscriptions()->where('status', 'active')->lockForUpdate()->get()->each(function (Subscription $current): void {
-                    $current->update(['status' => 'cancelled', 'cancelled_at' => now(), 'ends_at' => now()]);
+                    $current->update(['status' => 'cancelled', 'cancelled_at' => now(), 'ends_at' => now(), 'cancel_at_period_end' => false]);
                 });
 
                 $tenant->subscriptions()->create([
@@ -145,7 +145,7 @@ class BillingController extends Controller
 
             if ($paymentWasConfirmed) {
                 return redirect()->route('workspaces.billing.index', $tenant->slug)
-                    ->with('status', 'The payment was confirmed. Your subscription status has been updated.');
+                    ->with('status', 'Payment confirmation was received. Review the subscription status below.');
             }
 
             return back()->withErrors(['payment' => 'The payment checkout could not be initialized. Please try again later.']);
