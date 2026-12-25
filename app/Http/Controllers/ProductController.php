@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\Product;
 use App\Models\Tenant;
+use App\Services\TenantLimitService;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -45,8 +46,9 @@ class ProductController extends Controller
         ]);
     }
 
-    public function store(Request $request, Tenant $tenant): RedirectResponse
+    public function store(Request $request, Tenant $tenant, TenantLimitService $limits): RedirectResponse
     {
+        $limits->assertCanCreate($tenant, 'products');
         $tenant->products()->create($this->validatedData($request, $tenant));
 
         return redirect()->route('workspaces.products.index', $tenant->slug)
