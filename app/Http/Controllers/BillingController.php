@@ -170,6 +170,7 @@ class BillingController extends Controller
     {
         $cancellationResult = DB::transaction(function () use ($tenant): string {
             Tenant::query()->whereKey($tenant->id)->lockForUpdate()->firstOrFail();
+            abort_if($tenant->subscriptions()->where('status', 'pending')->exists(), 409, 'A payment is awaiting completion. Complete it or wait for it to expire before cancelling the subscription.');
             $subscriptions = $tenant->subscriptions()
                 ->where('status', 'active')
                 ->orderBy('starts_at')
