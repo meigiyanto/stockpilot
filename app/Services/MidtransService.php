@@ -1,19 +1,19 @@
 <?php
 
-namespace App\\Services;
+namespace App\Services;
 
-use App\\Models\\AuditLog;
-use App\\Models\\Payment;
-use App\\Models\\Subscription;
-use App\\Models\\SubscriptionPlan;
-use App\\Models\\Tenant;
-use App\\Models\\User;
+use App\Models\AuditLog;
+use App\Models\Payment;
+use App\Models\Subscription;
+use App\Models\SubscriptionPlan;
+use App\Models\Tenant;
+use App\Models\User;
 use App\Support\DecimalMath;
-use Illuminate\\Support\\Arr;
-use Illuminate\\Support\\Facades\\DB;
-use Illuminate\\Support\\Facades\\Http;
+use Illuminate\Support\Arr;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Http;
 use RuntimeException;
-use Symfony\\Component\\HttpKernel\\Exception\\HttpException;
+use Symfony\Component\HttpKernel\Exception\HttpException;
 
 class MidtransService
 {
@@ -277,7 +277,7 @@ class MidtransService
     {
         $amount = (string) $amount;
 
-        if (! preg_match('/^\\d+(?:\\.\\d{1,2})?$/', $amount)) {
+        if (! preg_match('/^\d+(?:\.\d{1,2})?$/', $amount)) {
             return null;
         }
 
