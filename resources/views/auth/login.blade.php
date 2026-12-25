@@ -20,7 +20,7 @@
                 <label for="password" class="mb-1 block text-sm font-medium">Password</label>
                 <input id="password" name="password" type="password" required autocomplete="current-password" class="w-full rounded-lg border-slate-300 text-sm">
             </div>
-            <label class="flex items-center gap-2 text-sm"><input type="checkbox" name="remember" value="1" class="rounded border-slate-300"> Remember me</label>
+            <div class="flex items-center justify-between gap-3"><label class="flex items-center gap-2 text-sm"><input type="checkbox" name="remember" value="1" class="rounded border-slate-300"> Remember me</label><a href="{{ route('password.request') }}" class="text-sm font-medium text-blue-600">Forgot password?</a></div>
             <button class="w-full rounded-lg bg-blue-600 px-4 py-3 text-sm font-semibold text-white hover:bg-blue-700">Sign in</button>
         </form>
         <p class="mt-5 text-center text-sm text-slate-600">Don't have an account? <a href="{{ route('register') }}" class="font-medium text-blue-600">Create one</a></p>
