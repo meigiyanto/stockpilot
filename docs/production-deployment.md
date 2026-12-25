@@ -4,7 +4,7 @@ This guide targets a Linux VPS with PHP-FPM, Nginx, MariaDB/MySQL, and Node.js a
 
 ## 1. Runtime requirements
 
-- PHP 8.3 or newer, matching `composer.json`, with the Laravel-required extensions and PDO driver for the selected database.
+- PHP 8.4.1 or newer, matching the locked Symfony dependencies, with the Laravel-required extensions and PDO driver for the selected database.
 - Composer 2.
 - MariaDB or MySQL with InnoDB and `utf8mb4`.
 - Node.js and npm compatible with the locked Vite toolchain; build assets in CI or on the server.
