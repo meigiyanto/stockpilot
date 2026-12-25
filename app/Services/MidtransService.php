@@ -203,33 +203,38 @@ class MidtransService
 
             if ($status === 'paid' && in_array($subscription->status, ['pending', 'expired'], true)) {
                 $current = $tenant->subscriptions()
+                    ->with('plan')
                     ->where('status', 'active')
                     ->where('id', '<>', $subscription->id)
+                    ->where(fn ($query) => $query->whereNull('ends_at')->orWhere('ends_at', '>', now()))
+                    ->orderBy('starts_at')
+                    ->orderBy('id')
                     ->lockForUpdate()
                     ->get();
 
-                $hasNewerDifferentPlan = $subscription->status === 'expired'
+                $hasNewerDifferentPaidPlan = $subscription->status === 'expired'
                     && $current->contains(fn (Subscription $activeSubscription): bool =>
-                        (int) $activeSubscription->subscription_plan_id !== (int) $subscription->subscription_plan_id
+                        $activeSubscription->plan?->slug !== 'free'
+                        && (int) $activeSubscription->subscription_plan_id !== (int) $subscription->subscription_plan_id
                     );
 
-                if (! $hasNewerDifferentPlan) {
+                if (! $hasNewerDifferentPaidPlan) {
                     $startsAt = now();
 
                     foreach ($current as $activeSubscription) {
-                        if ((int) $activeSubscription->subscription_plan_id === (int) $subscription->subscription_plan_id
-                            && $activeSubscription->ends_at
-                            && $activeSubscription->ends_at->isFuture()) {
-                            if ($activeSubscription->ends_at->greaterThan($startsAt)) {
-                                $startsAt = $activeSubscription->ends_at->copy();
-                            }
-                        } else {
+                        if ($activeSubscription->plan?->slug === 'free') {
                             $activeSubscription->update([
                                 'status' => 'cancelled',
                                 'cancelled_at' => now(),
                                 'ends_at' => now(),
                                 'cancel_at_period_end' => false,
                             ]);
+
+                            continue;
+                        }
+
+                        if ($activeSubscription->ends_at && $activeSubscription->ends_at->greaterThan($startsAt)) {
+                            $startsAt = $activeSubscription->ends_at->copy();
                         }
                     }
 
@@ -239,6 +244,8 @@ class MidtransService
                         'ends_at' => $subscription->billing_cycle === 'yearly'
                             ? $startsAt->copy()->addYearNoOverflow()
                             : $startsAt->copy()->addMonthNoOverflow(),
+                        'cancelled_at' => null,
+                        'cancel_at_period_end' => false,
                         'provider' => 'midtrans',
                     ]);
                 }
