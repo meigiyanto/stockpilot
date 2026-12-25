@@ -5,6 +5,7 @@ namespace Database\Seeders;
 use App\Models\SubscriptionPlan;
 use App\Models\Tenant;
 use Illuminate\Database\Seeder;
+use Illuminate\Support\Facades\DB;
 
 class SubscriptionPlanSeeder extends Seeder
 {
