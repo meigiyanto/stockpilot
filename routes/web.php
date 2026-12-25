@@ -3,7 +3,10 @@
 use App\Http\Controllers\Auth\AuthenticatedSessionController;
 use App\Http\Controllers\Auth\RegisteredUserController;
 use App\Http\Controllers\BranchController;
+use App\Http\Controllers\CategoryController;
+use App\Http\Controllers\ProductController;
 use App\Http\Controllers\TenantMemberController;
+use App\Http\Controllers\UnitController;
 use App\Http\Controllers\WarehouseController;
 use App\Http\Controllers\WorkspaceController;
 use App\Models\Tenant;
@@ -38,6 +41,9 @@ Route::middleware('auth')->group(function (): void {
         Route::middleware('tenant.owner')->group(function (): void {
             Route::resource('branches', BranchController::class)->except(['show'])->scoped();
             Route::resource('branches.warehouses', WarehouseController::class)->except(['show'])->scoped();
+            Route::resource('categories', CategoryController::class)->except(['show'])->scoped();
+            Route::resource('units', UnitController::class)->except(['show'])->scoped();
+            Route::resource('products', ProductController::class)->except(['show'])->scoped();
         });
     });
 });
