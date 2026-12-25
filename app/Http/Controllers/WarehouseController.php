@@ -57,6 +57,15 @@ class WarehouseController extends Controller
 
             if ($data['status'] === 'inactive') {
                 abort_if($lockedWarehouse->locations()->whereHas('stocks', fn ($query) => $query->where('quantity', '>', 0))->exists(), 422, 'Move all stock out of this warehouse before deactivating it.');
+                abort_if(
+                    $lockedWarehouse->purchaseOrders()->whereIn('status', ['draft', 'ordered', 'partially_received'])->exists()
+                    || $lockedWarehouse->salesOrders()->whereIn('status', ['draft', 'confirmed'])->exists()
+                    || $lockedWarehouse->outgoingTransfers()->where('status', 'draft')->exists()
+                    || $lockedWarehouse->incomingTransfers()->where('status', 'draft')->exists()
+                    || $lockedWarehouse->stockAdjustments()->where('status', 'draft')->exists(),
+                    422,
+                    'Complete or cancel open warehouse orders and stock operations before deactivating it.',
+                );
             }
 
             $lockedWarehouse->update($data);
