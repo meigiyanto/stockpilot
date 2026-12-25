@@ -155,6 +155,7 @@ class MidtransService
                 'partial_refund_pending' => ['partial_refund', 'refund', 'partial_chargeback', 'chargeback'],
                 'partially_refunded' => ['partial_refund', 'refund', 'partial_chargeback', 'chargeback'],
                 'partially_disputed' => ['partial_chargeback', 'chargeback', 'refund', 'partial_refund'],
+                'failed', 'cancelled', 'expired' => ['settlement', 'capture', 'refund', 'partial_refund', 'partial_chargeback', 'chargeback'],
                 default => null,
             };
 
