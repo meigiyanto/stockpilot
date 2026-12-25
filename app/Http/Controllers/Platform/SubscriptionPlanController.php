@@ -7,6 +7,7 @@ use App\Models\SubscriptionPlan;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
 
 class SubscriptionPlanController extends Controller
@@ -44,18 +45,23 @@ class SubscriptionPlanController extends Controller
         $data = $this->validatedData($request, $plan);
         $data['features'] = $this->features($data['features_text'] ?? '');
         unset($data['features_text']);
-        $this->protectFreePlan($plan, $data);
 
-        $plan->update($data);
+        DB::transaction(function () use ($plan, $data): void {
+            $lockedPlan = SubscriptionPlan::query()->whereKey($plan->id)->lockForUpdate()->firstOrFail();
+            $this->protectFreePlan($lockedPlan, $data);
+            $lockedPlan->update($data);
+        });
 
         return redirect()->route('platform.plans.index')->with('status', 'Subscription plan updated.');
     }
 
     public function destroy(SubscriptionPlan $plan): RedirectResponse
     {
-        abort_if($plan->subscriptions()->exists(), 422, 'A plan with subscription history cannot be deleted. Deactivate it instead.');
-
-        $plan->delete();
+        DB::transaction(function () use ($plan): void {
+            $lockedPlan = SubscriptionPlan::query()->whereKey($plan->id)->lockForUpdate()->firstOrFail();
+            abort_if($lockedPlan->subscriptions()->exists(), 422, 'A plan with subscription history cannot be deleted. Deactivate it instead.');
+            $lockedPlan->delete();
+        });
 
         return redirect()->route('platform.plans.index')->with('status', 'Subscription plan deleted.');
     }
