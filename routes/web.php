@@ -39,6 +39,8 @@ Route::middleware('auth')->group(function (): void {
         Route::delete('/members/{user}', [TenantMemberController::class, 'destroy'])->name('members.destroy');
 
         Route::middleware('tenant.owner')->group(function (): void {
+            Route::get('/inventory', [InventoryController::class, 'index'])->name('inventory.index');
+            Route::post('/inventory/adjust', [InventoryController::class, 'adjust'])->name('inventory.adjust');
             Route::resource('branches', BranchController::class)->except(['show'])->scoped();
             Route::resource('branches.warehouses', WarehouseController::class)->except(['show'])->scoped();
             Route::resource('categories', CategoryController::class)->except(['show'])->scoped();
