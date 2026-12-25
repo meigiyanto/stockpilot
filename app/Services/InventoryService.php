@@ -9,13 +9,14 @@ use App\Models\Tenant;
 use App\Models\User;
 use App\Models\Warehouse;
 use App\Models\WarehouseLocation;
+use App\Support\DecimalMath;
+use Brick\Math\BigInteger;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
+use OverflowException;
 
 class InventoryService
 {
-    private const MAX_QUANTITY_UNITS = 9999999999999999;
-
     private const REASON_DIRECTIONS = [
         'receipt' => ['in'],
         'sale' => ['out'],
@@ -37,9 +38,9 @@ class InventoryService
 
     private function record(Tenant $tenant, Product $product, Warehouse $warehouse, ?WarehouseLocation $location, string $direction, string|int|float $quantity, User $actor, string $reason, string|int|float|null $unitCost, ?string $reference, ?string $notes): StockMovement
     {
-        $quantityUnits = $this->toScaledUnits($quantity, 4, 999999999999, 'quantity');
+        $quantityUnits = $this->toScaledUnits($quantity, 4, '999999999999', 'quantity');
 
-        if ($quantityUnits <= 0) {
+        if ($quantityUnits->compareTo(0) <= 0) {
             throw ValidationException::withMessages(['quantity' => 'Quantity must be greater than zero.']);
         }
 
@@ -50,8 +51,8 @@ class InventoryService
         $unitCostValue = null;
 
         if ($unitCost !== null) {
-            $unitCostUnits = $this->toScaledUnits($unitCost, 2, 9999999999999, 'unit_cost');
-            $unitCostValue = $this->formatScaledUnits($unitCostUnits, 2);
+            $unitCostUnits = $this->toScaledUnits($unitCost, 2, '9999999999999', 'unit_cost');
+            $unitCostValue = DecimalMath::format($unitCostUnits, 2);
         }
 
         abort_unless(
@@ -103,20 +104,20 @@ class InventoryService
             );
 
             $stock = InventoryStock::query()->whereKey($stock->id)->lockForUpdate()->firstOrFail();
-            $beforeUnits = $this->toScaledUnits((string) $stock->quantity, 4, 999999999999, 'quantity_before');
-            $afterUnits = $direction === 'in' ? $beforeUnits + $quantityUnits : $beforeUnits - $quantityUnits;
+            $beforeUnits = $this->toScaledUnits((string) $stock->quantity, 4, '999999999999', 'quantity_before');
+            $afterUnits = $direction === 'in' ? $beforeUnits->plus($quantityUnits) : $beforeUnits->minus($quantityUnits);
 
-            if ($afterUnits < 0) {
+            if ($afterUnits->getSign() < 0) {
                 throw ValidationException::withMessages(['quantity' => 'Insufficient stock at the selected location.']);
             }
 
-            if ($afterUnits > self::MAX_QUANTITY_UNITS) {
+            if ($afterUnits->compareTo('9999999999999999') > 0) {
                 throw ValidationException::withMessages(['quantity' => 'The resulting stock balance exceeds the supported quantity limit.']);
             }
 
-            $before = $this->formatScaledUnits($beforeUnits, 4);
-            $after = $this->formatScaledUnits($afterUnits, 4);
-            $quantityValue = $this->formatScaledUnits($quantityUnits, 4);
+            $before = DecimalMath::format($beforeUnits, 4);
+            $after = DecimalMath::format($afterUnits, 4);
+            $quantityValue = DecimalMath::format($quantityUnits, 4);
 
             $stock->update(['quantity' => $after]);
 
@@ -138,30 +139,12 @@ class InventoryService
         });
     }
 
-    private function toScaledUnits(string|int|float $value, int $decimalPlaces, int $maxWhole, string $field): int
+    private function toScaledUnits(string|int|float $value, int $decimalPlaces, string $maxWhole, string $field): BigInteger
     {
-        $value = (string) $value;
-
-        if (! preg_match('/^\d+(?:\.\d{1,'.$decimalPlaces.'})?$/D', $value)) {
-            throw ValidationException::withMessages([$field => 'The value must be a non-negative decimal with at most '.$decimalPlaces.' decimal places.']);
+        try {
+            return DecimalMath::toScaledUnits($value, $decimalPlaces, $maxWhole);
+        } catch (OverflowException) {
+            throw ValidationException::withMessages([$field => 'The value must be a non-negative decimal with at most '.$decimalPlaces.' decimal places and within the supported limit.']);
         }
-
-        [$whole, $fraction] = array_pad(explode('.', $value, 2), 2, '');
-        $whole = ltrim($whole, '0') ?: '0';
-
-        if ((int) $whole > $maxWhole) {
-            throw ValidationException::withMessages([$field => 'The value exceeds the supported limit.']);
-        }
-
-        $factor = 10 ** $decimalPlaces;
-
-        return ((int) $whole * $factor) + (int) str_pad($fraction, $decimalPlaces, '0');
-    }
-
-    private function formatScaledUnits(int $units, int $decimalPlaces): string
-    {
-        $factor = 10 ** $decimalPlaces;
-
-        return intdiv($units, $factor).'.'.str_pad((string) ($units % $factor), $decimalPlaces, '0', STR_PAD_LEFT);
     }
 }
