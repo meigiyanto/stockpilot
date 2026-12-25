@@ -158,7 +158,7 @@ class PurchaseOrderController extends Controller
             'received_quantities.*' => ['required', 'numeric', 'decimal:0,4', 'min:0', 'max:999999999999.9999'],
         ]);
 
-        if (collect($data['received_quantities'])->every(fn ($quantity) => (float) $quantity <= 0)) {
+        if (collect($data['received_quantities'])->every(fn ($quantity) => DecimalMath::toScaledUnits($quantity, 4, 999999999999) <= 0)) {
             return back()->withInput()->withErrors(['received_quantities' => 'Enter at least one quantity to receive.']);
         }
 
