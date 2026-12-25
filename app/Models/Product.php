@@ -57,4 +57,14 @@ class Product extends Model
     {
         return $this->hasMany(PurchaseOrderItem::class);
     }
+
+    public function inventoryStocks(): HasMany
+    {
+        return $this->hasMany(InventoryStock::class);
+    }
+
+    public function stockMovements(): HasMany
+    {
+        return $this->hasMany(StockMovement::class);
+    }
 }
