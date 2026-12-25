@@ -27,13 +27,23 @@ class SubscriptionPlanSeeder extends Seeder
             ],
         );
 
-        Tenant::query()->whereDoesntHave('subscriptions')->each(function (Tenant $tenant) use ($freePlan): void {
-            $tenant->subscriptions()->create([
-                'subscription_plan_id' => $freePlan->id,
-                'status' => 'active',
-                'billing_cycle' => 'monthly',
-                'starts_at' => now(),
-            ]);
-        });
+        Tenant::query()
+            ->whereDoesntHave('subscriptions')
+            ->chunkById(100, function ($tenants) use ($freePlan): void {
+                foreach ($tenants as $tenant) {
+                    DB::transaction(function () use ($tenant, $freePlan): void {
+                        Tenant::query()->whereKey($tenant->id)->lockForUpdate()->firstOrFail();
+
+                        if (! $tenant->subscriptions()->exists()) {
+                            $tenant->subscriptions()->create([
+                                'subscription_plan_id' => $freePlan->id,
+                                'status' => 'active',
+                                'billing_cycle' => 'monthly',
+                                'starts_at' => now(),
+                            ]);
+                        }
+                    });
+                }
+            });
     }
 }
