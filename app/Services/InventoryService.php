@@ -69,8 +69,8 @@ class InventoryService
         return DB::transaction(function () use ($tenant, $product, $warehouse, $location, $direction, $quantityUnits, $actor, $reason, $unitCostValue, $reference, $notes): StockMovement {
             $lockedWarehouse = Warehouse::query()->where('tenant_id', $tenant->id)->whereKey($warehouse->id)->lockForUpdate()->firstOrFail();
 
-            if ($direction === 'in' && $lockedWarehouse->status !== 'active') {
-                throw ValidationException::withMessages(['warehouse_id' => 'Stock cannot be received into an inactive warehouse.']);
+            if ($lockedWarehouse->status !== 'active') {
+                throw ValidationException::withMessages(['warehouse_id' => 'Stock cannot be moved into or out of an inactive warehouse.']);
             }
 
             if ($location === null) {
