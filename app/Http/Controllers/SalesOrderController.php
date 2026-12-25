@@ -69,7 +69,7 @@ class SalesOrderController extends Controller
         ]);
 
         $lineItems = [];
-        $subtotalCents = BigInteger::zero()
+        $subtotalCents = BigInteger::zero();
 
         try {
             foreach ($data['items'] as $item) {
