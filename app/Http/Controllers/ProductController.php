@@ -101,9 +101,26 @@ class ProductController extends Controller
 
     public function destroy(Tenant $tenant, Product $product): RedirectResponse
     {
-        abort_if($product->purchaseOrderItems()->exists() || $product->salesOrderItems()->exists() || $product->stockTransferItems()->exists() || $product->stockAdjustmentItems()->exists() || $product->inventoryStocks()->exists() || $product->stockMovements()->exists(), 422, 'This product has inventory or purchasing history and cannot be deleted. Set it to inactive instead.');
+        DB::transaction(function () use ($tenant, $product): void {
+            $lockedProduct = Product::query()
+                ->where('tenant_id', $tenant->id)
+                ->whereKey($product->id)
+                ->lockForUpdate()
+                ->firstOrFail();
 
-        $product->delete();
+            abort_if(
+                $lockedProduct->purchaseOrderItems()->exists()
+                || $lockedProduct->salesOrderItems()->exists()
+                || $lockedProduct->stockTransferItems()->exists()
+                || $lockedProduct->stockAdjustmentItems()->exists()
+                || $lockedProduct->inventoryStocks()->exists()
+                || $lockedProduct->stockMovements()->exists(),
+                422,
+                'This product has inventory or purchasing history and cannot be deleted. Set it to inactive instead.',
+            );
+
+            $lockedProduct->delete();
+        });
 
         return redirect()->route('workspaces.products.index', $tenant->slug)
             ->with('status', 'Product deleted successfully.');
