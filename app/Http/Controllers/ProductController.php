@@ -65,7 +65,20 @@ class ProductController extends Controller
 
     public function update(Request $request, Tenant $tenant, Product $product): RedirectResponse
     {
-        $product->update($this->validatedData($request, $tenant, $product));
+        $data = $this->validatedData($request, $tenant, $product);
+        $hasHistory = $product->purchaseOrderItems()->exists()
+            || $product->salesOrderItems()->exists()
+            || $product->stockTransferItems()->exists()
+            || $product->stockAdjustmentItems()->exists()
+            || $product->inventoryStocks()->exists()
+            || $product->stockMovements()->exists();
+
+        if ($hasHistory) {
+            abort_if((int) $data['unit_id'] !== (int) $product->unit_id, 422, 'A product unit cannot change after inventory or transaction history exists.');
+            abort_if($product->track_inventory && ! $data['track_inventory'], 422, 'Inventory tracking cannot be disabled after inventory or transaction history exists.');
+        }
+
+        $product->update($data);
 
         return redirect()->route('workspaces.products.index', $tenant->slug)
             ->with('status', 'Product updated successfully.');
