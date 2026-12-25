@@ -7,4 +7,4 @@ use Illuminate\Support\Facades\Schedule;
 Artisan::command('inspire', function () {
     $this->comment(Inspiring::quote());
 })->purpose('Display an inspiring quote');
-\nSchedule::command('subscriptions:expire')->hourly()->withoutOverlapping();\n
+\nSchedule::command('subscriptions:expire')->everyFiveMinutes()->withoutOverlapping()->onOneServer();\n
