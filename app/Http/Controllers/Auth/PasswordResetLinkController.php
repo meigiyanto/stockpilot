@@ -22,10 +22,6 @@ class PasswordResetLinkController extends Controller
 
         $status = Password::sendResetLink($validated);
 
-        if ($status === Password::RESET_THROTTLED) {
-            return back()->withErrors(['email' => 'Please wait before requesting another reset link.']);
-        }
-
         return back()->with('status', 'If an account exists for that email, a password reset link has been sent.');
     }
 }
