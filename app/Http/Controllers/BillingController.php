@@ -186,58 +186,35 @@ class BillingController extends Controller
         $cancellationResult = DB::transaction(function () use ($tenant): string {
             Tenant::query()->whereKey($tenant->id)->lockForUpdate()->firstOrFail();
             abort_if($tenant->subscriptions()->where('status', 'pending')->exists(), 409, 'A payment is awaiting completion. Complete it or wait for it to expire before cancelling the subscription.');
-            $subscriptions = $tenant->subscriptions()
+
+            $subscription = $tenant->subscriptions()
                 ->where('status', 'active')
-                ->orderBy('starts_at')
-                ->orderBy('id')
+                ->where(fn ($query) => $query->whereNull('starts_at')->orWhere('starts_at', '<=', now()))
+                ->where(fn ($query) => $query->whereNull('ends_at')->orWhere('ends_at', '>', now()))
                 ->lockForUpdate()
-                ->get();
-            $now = now();
-            $currentSubscription = $subscriptions->filter(fn (Subscription $subscription): bool =>
-                (! $subscription->starts_at || $subscription->starts_at->lessThanOrEqualTo($now))
-                && (! $subscription->ends_at || $subscription->ends_at->greaterThan($now))
-            )->sortByDesc('starts_at')->first();
-            $futureSubscriptions = $subscriptions->filter(fn (Subscription $subscription): bool =>
-                $subscription->starts_at && $subscription->starts_at->greaterThan($now)
-            );
+                ->latest('starts_at')
+                ->firstOrFail();
 
-            foreach ($futureSubscriptions as $futureSubscription) {
-                $futureSubscription->update([
+            if ($subscription->ends_at === null) {
+                $subscription->update([
                     'status' => 'cancelled',
-                    'cancelled_at' => $now,
-                    'ends_at' => $now,
-                    'cancel_at_period_end' => false,
-                ]);
-            }
-
-            if (! $currentSubscription) {
-                abort_if($futureSubscriptions->isEmpty(), 404);
-                return 'upcoming_cancelled';
-            }
-
-            if ($currentSubscription->ends_at === null) {
-                $currentSubscription->update([
-                    'status' => 'cancelled',
-                    'cancelled_at' => $now,
-                    'ends_at' => $now,
+                    'cancelled_at' => now(),
+                    'ends_at' => now(),
                     'cancel_at_period_end' => false,
                 ]);
 
-                return $futureSubscriptions->isNotEmpty() ? 'immediate_with_future_cancelled' : 'immediate';
+                return 'immediate';
             }
 
-            $currentSubscription->update(['cancel_at_period_end' => true]);
+            $subscription->update(['cancel_at_period_end' => true]);
 
-            return $futureSubscriptions->isNotEmpty() ? 'scheduled_with_future_cancelled' : 'scheduled';
+            return 'scheduled';
         });
 
         return redirect()->route('workspaces.billing.index', $tenant->slug)
             ->with('status', match ($cancellationResult) {
-                'upcoming_cancelled' => 'The upcoming subscription period has been cancelled.',
-                'immediate' => 'The Free subscription has been cancelled.',
-                'immediate_with_future_cancelled' => 'The Free subscription and its upcoming renewal have been cancelled.',
-                'scheduled_with_future_cancelled' => 'Cancellation is scheduled for the end of the current period, and the upcoming renewal has been cancelled.',
-                default => 'Subscription cancellation has been scheduled for the end of the billing period.',
+                    'immediate' => 'The Free subscription has been cancelled.',
+                        default => 'Subscription cancellation has been scheduled for the end of the billing period. Any prepaid upcoming subscription period remains valid.',
             });
     }
 
