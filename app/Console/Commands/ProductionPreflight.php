@@ -44,6 +44,7 @@ class ProductionPreflight extends Command
 
         $databaseDriver = config('database.default');
         $check('Production database driver', in_array(config('database.connections.'.$databaseDriver.'.driver'), ['mysql', 'mariadb'], true), 'Use MySQL or MariaDB for production.');
+        $check('UTC database session timezone', config('database.connections.'.$databaseDriver.'.timezone') === '+00:00', 'DB_TIMEZONE must be +00:00 to keep timestamp storage consistent.');
 
         try {
             DB::select('SELECT 1');
