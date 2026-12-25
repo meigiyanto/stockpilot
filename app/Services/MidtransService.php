@@ -150,7 +150,7 @@ class MidtransService
             $previousStatus = $payment->status;
             $fraudStatus = (string) ($notification['fraud_status'] ?? '');
             $status = match ($transactionStatus) {
-                'settlement' => 'paid',
+                'settlement' => in_array($fraudStatus, ['', 'accept'], true) ? 'paid' : 'failed',
                 'capture' => (string) $notification['status_code'] === '200' && in_array($fraudStatus, ['', 'accept'], true) ? 'paid' : ($fraudStatus === 'challenge' ? 'pending' : 'failed'),
                 'authorize', 'pending' => 'pending',
                 'expire' => 'expired',
@@ -224,7 +224,7 @@ class MidtransService
                 }
             } elseif (in_array($status, ['failed', 'cancelled', 'expired'], true) && $subscription->status === 'pending') {
                 $subscription->update(['status' => $status === 'expired' ? 'expired' : 'cancelled']);
-            } elseif (in_array($status, ['refunded', 'chargeback'], true) && $subscription->status === 'active') {
+            } elseif (in_array($status, ['refunded', 'chargeback'], true) && in_array($subscription->status, ['active', 'pending'], true)) {
                 $subscription->update([
                     'status' => 'cancelled',
                     'cancelled_at' => now(),
