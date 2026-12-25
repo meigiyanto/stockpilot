@@ -22,18 +22,19 @@ class ExpireSubscriptions extends Command
             ->chunkById(100, function ($expiredPayments): void {
                 foreach ($expiredPayments as $payment) {
                     DB::transaction(function () use ($payment): void {
-                $lockedPayment = Payment::query()->whereKey($payment->id)->lockForUpdate()->first();
+                        $lockedPayment = Payment::query()->whereKey($payment->id)->lockForUpdate()->first();
 
-                if (! $lockedPayment || $lockedPayment->status !== 'pending' || $lockedPayment->expired_at?->isFuture()) {
-                    return;
-                }
+                        if (! $lockedPayment || $lockedPayment->status !== 'pending' || $lockedPayment->expired_at?->isFuture()) {
+                            return;
+                        }
 
-                $lockedPayment->update(['status' => 'expired']);
-                Subscription::query()
-                    ->where('tenant_id', $lockedPayment->tenant_id)
-                    ->whereKey($lockedPayment->subscription_id)
-                    ->where('status', 'pending')
-                    ->update(['status' => 'expired']);
+                        $lockedPayment->update(['status' => 'expired']);
+
+                        Subscription::query()
+                            ->where('tenant_id', $lockedPayment->tenant_id)
+                            ->whereKey($lockedPayment->subscription_id)
+                            ->where('status', 'pending')
+                            ->update(['status' => 'expired']);
                     });
                 }
             });
