@@ -76,8 +76,8 @@ class ReportController extends Controller
         $purchaseOrders = $tenant->purchaseOrders()
             ->with(['supplier', 'items'])
             ->whereIn('status', ['partially_received', 'received'])
-            ->when($filters['date_from'] ?? null, fn ($query, $date) => $query->whereDate('created_at', '>=', $date))
-            ->when($filters['date_to'] ?? null, fn ($query, $date) => $query->whereDate('created_at', '<=', $date))
+            ->when($dateFrom, fn ($query, $date) => $query->where('created_at', '>=', $date))
+            ->when($dateTo, fn ($query, $date) => $query->where('created_at', '<=', $date))
             ->latest()
             ->paginate(10, ['*'], 'purchase_page')
             ->withQueryString();
@@ -92,8 +92,8 @@ class ReportController extends Controller
 
         $salesRevenue = $tenant->salesOrders()
             ->where('status', 'fulfilled')
-            ->when($filters['date_from'] ?? null, fn ($query, $date) => $query->whereDate('fulfilled_at', '>=', $date))
-            ->when($filters['date_to'] ?? null, fn ($query, $date) => $query->whereDate('fulfilled_at', '<=', $date))
+            ->when($dateFrom, fn ($query, $date) => $query->where('fulfilled_at', '>=', $date))
+            ->when($dateTo, fn ($query, $date) => $query->where('fulfilled_at', '<=', $date))
             ->sum('total_amount');
 
         $receivedPurchaseValue = DB::table('purchase_order_items')
