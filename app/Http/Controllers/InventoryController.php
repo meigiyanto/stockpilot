@@ -79,7 +79,7 @@ class InventoryController extends Controller
         if ($data['direction'] === 'in') {
             $inventory->receive($tenant, $product, $warehouse, $data['quantity'], $request->user(), 'adjustment', $data['unit_cost'], $data['reference'] ?? null, $data['notes'] ?? null, $location);
         } else {
-            $inventory->issue($tenant, $product, $warehouse, (float) $data['quantity'], $request->user(), 'adjustment', $data['reference'] ?? null, $data['notes'] ?? null, $location);
+            $inventory->issue($tenant, $product, $warehouse, $data['quantity'], $request->user(), 'adjustment', $data['reference'] ?? null, $data['notes'] ?? null, $location);
         }
 
         return redirect()->route('workspaces.inventory.index', $tenant->slug)->with('status', 'Stock adjustment recorded successfully.');
