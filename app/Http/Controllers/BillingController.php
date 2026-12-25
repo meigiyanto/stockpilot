@@ -49,6 +49,10 @@ class BillingController extends Controller
         $plan = SubscriptionPlan::query()->where('is_active', true)->findOrFail($data['subscription_plan_id']);
         $amount = $data['billing_cycle'] === 'yearly' ? $plan->yearly_price : $plan->monthly_price;
 
+        if ($tenant->subscriptions()->where('status', 'pending')->exists()) {
+            return back()->withErrors(['subscription' => 'A payment is already awaiting completion. Complete or wait for it to expire before choosing another plan.']);
+        }
+
         if ($amount === null) {
             return back()->withErrors(['billing_cycle' => 'Yearly billing is not available for this plan.']);
         }
@@ -56,6 +60,7 @@ class BillingController extends Controller
         if ($amount === 0) {
             DB::transaction(function () use ($tenant, $plan, $data): void {
                 Tenant::query()->whereKey($tenant->id)->lockForUpdate()->firstOrFail();
+                abort_if($tenant->subscriptions()->where('status', 'pending')->lockForUpdate()->exists(), 409, 'A payment is already awaiting completion.');
                 $tenant->subscriptions()->where('status', 'active')->lockForUpdate()->get()->each(function (Subscription $current): void {
                     $current->update(['status' => 'cancelled', 'cancelled_at' => now(), 'ends_at' => now()]);
                 });
@@ -117,6 +122,7 @@ class BillingController extends Controller
             Tenant::query()->whereKey($tenant->id)->lockForUpdate()->firstOrFail();
             $subscription = $tenant->subscriptions()
                 ->where('status', 'active')
+                ->where(fn ($query) => $query->whereNull('starts_at')->orWhere('starts_at', '<=', now()))
                 ->where(fn ($query) => $query->whereNull('ends_at')->orWhere('ends_at', '>', now()))
                 ->lockForUpdate()
                 ->latest('starts_at')
@@ -138,19 +144,4 @@ class BillingController extends Controller
             ->with('status', 'Subscription cancellation has been scheduled.');
     }
 
-    public function cancelPending(Tenant $tenant): RedirectResponse
-    {
-        DB::transaction(function () use ($tenant): void {
-            Tenant::query()->whereKey($tenant->id)->lockForUpdate()->firstOrFail();
-            $pending = $tenant->subscriptions()->where('status', 'pending')->lockForUpdate()->get();
-
-            foreach ($pending as $subscription) {
-                $subscription->update(['status' => 'cancelled', 'cancelled_at' => now()]);
-                $subscription->payments()->where('status', 'pending')->update(['status' => 'cancelled']);
-            }
-        });
-
-        return redirect()->route('workspaces.billing.index', $tenant->slug)
-            ->with('status', 'Pending checkout cancelled.');
-    }
 }
