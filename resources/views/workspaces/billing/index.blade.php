@@ -47,7 +47,7 @@
         </div>
     </section>
     <section class="overflow-x-auto rounded-xl border border-slate-200 bg-white shadow-sm"><div class="border-b border-slate-100 p-5"><h2 class="font-semibold text-slate-900">Payment history</h2></div><table class="w-full min-w-[640px] text-left text-sm"><thead class="bg-slate-50 text-xs uppercase text-slate-500"><tr><th class="px-5 py-3">Order ID</th><th class="px-5 py-3">Created</th><th class="px-5 py-3">Amount</th><th class="px-5 py-3">Status</th><th class="px-5 py-3">Provider</th></tr></thead><tbody class="divide-y divide-slate-100">
-    @forelse ($payments as $payment)<tr><td class="px-5 py-4 font-mono text-xs">{{ $payment->order_id }}</td><td class="px-5 py-4">{{ $payment->created_at->format('d M Y H:i') }}</td><td class="px-5 py-4">{{ $payment->currency }} {{ number_format($payment->amount) }}</td><td class="px-5 py-4">{{ ucfirst($payment->status) }}</td><td class="px-5 py-4">{{ ucfirst($payment->provider) }}</td></tr>@empty<tr><td colspan="5" class="px-5 py-8 text-center text-slate-500">No payments yet.</td></tr>@endforelse
+    @forelse ($payments as $payment)<tr><td class="px-5 py-4 font-mono text-xs">{{ $payment->order_id }}</td><td class="px-5 py-4">{{ $payment->created_at->format('d M Y H:i') }}</td><td class="px-5 py-4">{{ $payment->currency }} {{ number_format($payment->amount) }}</td><td class="px-5 py-4">{{ str($payment->status)->headline() }}</td><td class="px-5 py-4">{{ ucfirst($payment->provider) }}</td></tr>@empty<tr><td colspan="5" class="px-5 py-8 text-center text-slate-500">No payments yet.</td></tr>@endforelse
     </tbody></table></section>
 </div>
 @endsection
