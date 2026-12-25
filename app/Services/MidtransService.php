@@ -165,40 +165,47 @@ class MidtransService
                 ->lockForUpdate()
                 ->firstOrFail();
 
-            if ($status === 'paid' && in_array($subscription->status, ['pending', 'expired', 'cancelled'], true)) {
+            if ($status === 'paid' && in_array($subscription->status, ['pending', 'expired'], true)) {
                 $current = $tenant->subscriptions()
                     ->where('status', 'active')
                     ->where('id', '<>', $subscription->id)
                     ->lockForUpdate()
                     ->get();
 
-                $startsAt = now();
+                $hasNewerDifferentPlan = $subscription->status === 'expired'
+                    && $current->contains(fn (Subscription $activeSubscription): bool =>
+                        (int) $activeSubscription->subscription_plan_id !== (int) $subscription->subscription_plan_id
+                    );
 
-                foreach ($current as $activeSubscription) {
-                    if ((int) $activeSubscription->subscription_plan_id === (int) $subscription->subscription_plan_id
-                        && $activeSubscription->ends_at
-                        && $activeSubscription->ends_at->isFuture()) {
-                        if ($activeSubscription->ends_at->greaterThan($startsAt)) {
-                            $startsAt = $activeSubscription->ends_at->copy();
+                if (! $hasNewerDifferentPlan) {
+                    $startsAt = now();
+
+                    foreach ($current as $activeSubscription) {
+                        if ((int) $activeSubscription->subscription_plan_id === (int) $subscription->subscription_plan_id
+                            && $activeSubscription->ends_at
+                            && $activeSubscription->ends_at->isFuture()) {
+                            if ($activeSubscription->ends_at->greaterThan($startsAt)) {
+                                $startsAt = $activeSubscription->ends_at->copy();
+                            }
+                        } else {
+                            $activeSubscription->update([
+                                'status' => 'cancelled',
+                                'cancelled_at' => now(),
+                                'ends_at' => now(),
+                                'cancel_at_period_end' => false,
+                            ]);
                         }
-                    } else {
-                        $activeSubscription->update([
-                            'status' => 'cancelled',
-                            'cancelled_at' => now(),
-                            'ends_at' => now(),
-                            'cancel_at_period_end' => false,
-                        ]);
                     }
-                }
 
-                $subscription->update([
-                    'status' => 'active',
-                    'starts_at' => $startsAt,
-                    'ends_at' => $subscription->billing_cycle === 'yearly'
-                        ? $startsAt->copy()->addYear()
-                        : $startsAt->copy()->addMonth(),
-                    'provider' => 'midtrans',
-                ]);
+                    $subscription->update([
+                        'status' => 'active',
+                        'starts_at' => $startsAt,
+                        'ends_at' => $subscription->billing_cycle === 'yearly'
+                            ? $startsAt->copy()->addYear()
+                            : $startsAt->copy()->addMonth(),
+                        'provider' => 'midtrans',
+                    ]);
+                }
             } elseif (in_array($status, ['failed', 'cancelled', 'expired'], true) && $subscription->status === 'pending') {
                 $subscription->update(['status' => $status === 'expired' ? 'expired' : 'cancelled']);
             } elseif ($status === 'refunded' && $subscription->status === 'active') {
