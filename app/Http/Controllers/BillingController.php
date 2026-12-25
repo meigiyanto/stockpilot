@@ -28,6 +28,12 @@ class BillingController extends Controller
             ->latest('starts_at')
             ->first();
 
+        $hasPrepaidPaidPeriods = $tenant->subscriptions()
+            ->where('status', 'active')
+            ->where(fn ($query) => $query->whereNull('ends_at')->orWhere('ends_at', '>', now()))
+            ->whereHas('plan', fn ($query) => $query->where('slug', '<>', 'free'))
+            ->exists();
+
         $upcomingSubscription = $tenant->subscriptions()
             ->with('plan')
             ->where('status', 'active')
@@ -44,7 +50,7 @@ class BillingController extends Controller
         $plans = SubscriptionPlan::query()->where('is_active', true)->orderBy('sort_order')->orderBy('monthly_price')->get();
         $payments = $tenant->payments()->latest()->limit(20)->get();
 
-        return view('workspaces.billing.index', compact('tenant', 'subscription', 'upcomingSubscription', 'pendingSubscription', 'plans', 'payments'));
+        return view('workspaces.billing.index', compact('tenant', 'subscription', 'upcomingSubscription', 'hasPrepaidPaidPeriods', 'pendingSubscription', 'plans', 'payments'));
     }
 
     public function subscribe(Request $request, Tenant $tenant, MidtransService $midtrans): RedirectResponse
