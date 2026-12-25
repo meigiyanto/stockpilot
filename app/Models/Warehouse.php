@@ -24,6 +24,20 @@ class Warehouse extends Model
         'status',
     ];
 
+    protected static function booted(): void
+    {
+        static::created(function (Warehouse $warehouse): void {
+            $warehouse->locations()->firstOrCreate(
+                ['code' => 'DEFAULT'],
+                [
+                    'tenant_id' => $warehouse->tenant_id,
+                    'name' => 'Default storage location',
+                    'status' => 'active',
+                ],
+            );
+        });
+    }
+
     public function tenant(): BelongsTo
     {
         return $this->belongsTo(Tenant::class);
