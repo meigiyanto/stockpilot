@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\Branch;
 use App\Models\Tenant;
 use App\Models\Warehouse;
+use App\Services\TenantLimitService;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -26,8 +27,9 @@ class WarehouseController extends Controller
         return view('workspaces.warehouses.create', compact('tenant', 'branch'));
     }
 
-    public function store(Request $request, Tenant $tenant, Branch $branch): RedirectResponse
+    public function store(Request $request, Tenant $tenant, Branch $branch, TenantLimitService $limits): RedirectResponse
     {
+        $limits->assertCanCreate($tenant, 'warehouses');
         $branch->warehouses()->create([
             ...$this->validatedData($request, $tenant),
             'tenant_id' => $tenant->id,
