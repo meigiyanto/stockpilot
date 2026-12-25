@@ -34,7 +34,7 @@ Register the notification endpoint as `https://your-domain.example/webhooks/midt
 
 Partial-refund policy is intentionally conservative: the payment is marked partially refunded but the subscription remains active. Any business policy that should revoke access after a partial refund must be decided explicitly and implemented with a documented proration/refund policy.
 
-Repeated notifications are idempotent. A later full refund can transition a partially refunded payment to refunded. A payment marked paid cannot be downgraded by a late pending/failed/expired notification.
+Repeated notifications are idempotent. A later full refund can transition a partially refunded payment to refunded. A payment marked paid cannot be downgraded by a late pending/failed/expired notification. A delayed settlement for an already-cancelled checkout is recorded as paid but does not silently reactivate that cancelled subscription. A delayed settlement for an expired subscription also will not replace a different plan that has since become active; reconcile these exceptional payments against Midtrans and apply an approved credit or refund manually.
 
 ## Operational checks
 
