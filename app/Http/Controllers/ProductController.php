@@ -8,6 +8,7 @@ use App\Services\TenantLimitService;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
 
 class ProductController extends Controller
@@ -48,8 +49,11 @@ class ProductController extends Controller
 
     public function store(Request $request, Tenant $tenant, TenantLimitService $limits): RedirectResponse
     {
-        $limits->assertCanCreate($tenant, 'products');
-        $tenant->products()->create($this->validatedData($request, $tenant));
+        DB::transaction(function () use ($tenant, $limits, $request): void {
+            Tenant::query()->whereKey($tenant->id)->lockForUpdate()->firstOrFail();
+            $limits->assertCanCreate($tenant, 'products');
+            $tenant->products()->create($this->validatedData($request, $tenant));
+        });
 
         return redirect()->route('workspaces.products.index', $tenant->slug)
             ->with('status', 'Product created successfully.');
