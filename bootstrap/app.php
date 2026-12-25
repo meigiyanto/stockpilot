@@ -3,6 +3,7 @@
 use App\Http\Middleware\AuditTenantActivity;
 use App\Http\Middleware\EnsureTenantMembership;
 use App\Http\Middleware\EnsureTenantOwner;
+use App\Http\Middleware\EnsurePlatformAdmin;
 use App\Http\Middleware\SecurityHeaders;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
@@ -17,10 +18,12 @@ return Application::configure(basePath: dirname(__DIR__))
     )
     ->withMiddleware(function (Middleware $middleware): void {
         $middleware->append(SecurityHeaders::class);
+        $middleware->validateCsrfTokens(except: ['webhooks/midtrans']);
         $middleware->alias([
             'tenant.member' => EnsureTenantMembership::class,
             'tenant.owner' => EnsureTenantOwner::class,
             'audit.tenant' => AuditTenantActivity::class,
+            'platform.admin' => EnsurePlatformAdmin::class,
         ]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {
