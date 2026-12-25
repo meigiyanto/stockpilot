@@ -141,7 +141,7 @@ class MidtransService
                 $refundAmount = $this->normalizeIdrAmount($notification['refund_amount']);
 
                 if ($refundAmount === null
-                    || DecimalMath::toScaledUnits($refundAmount, 2, 9999999999999) > DecimalMath::toScaledUnits($expectedAmount, 2, 9999999999999)) {
+                    || DecimalMath::toScaledUnits($refundAmount, 2, '9999999999999')->compareTo(DecimalMath::toScaledUnits($expectedAmount, 2, '9999999999999')) > 0) {
                     throw new HttpException(422, 'Refund amount exceeds the original invoice amount.');
                 }
             }
