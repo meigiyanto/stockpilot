@@ -18,7 +18,7 @@ All stock changes are recorded through the inventory ledger; application workflo
 
 ## Technology
 
-- PHP 8.3+
+- PHP 8.4.1+
 - Laravel 13
 - Livewire 4
 - MariaDB/MySQL or SQLite for local development
