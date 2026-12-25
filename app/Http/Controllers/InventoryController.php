@@ -37,7 +37,7 @@ class InventoryController extends Controller
             ->flatMap->warehouses
             ->values();
 
-        $locations = $warehouses->flatMap->locations->values();
+        $locations = $warehouses->flatMap->locations->load('warehouse')->values();
         $movements = StockMovement::query()->with(['product', 'warehouse', 'location', 'creator'])
             ->where('tenant_id', $tenant->id)->latest()->limit(10)->get();
 
@@ -62,7 +62,7 @@ class InventoryController extends Controller
                 'integer',
                 Rule::exists('warehouse_locations', 'id')
                     ->where('tenant_id', $tenant->id)
-                    ->where('warehouse_id', $request->input('warehouse_id'))
+                    ->where('warehouse_id', $request->integer('warehouse_id'))
                     ->where('status', 'active'),
             ],
             'direction' => ['required', Rule::in(['in', 'out'])],
