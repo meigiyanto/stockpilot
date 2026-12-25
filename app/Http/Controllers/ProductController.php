@@ -73,6 +73,8 @@ class ProductController extends Controller
 
     public function destroy(Tenant $tenant, Product $product): RedirectResponse
     {
+        abort_if($product->purchaseOrderItems()->exists() || $product->inventoryStocks()->exists() || $product->stockMovements()->exists(), 422, 'This product has inventory or purchasing history and cannot be deleted. Set it to inactive instead.');
+
         $product->delete();
 
         return redirect()->route('workspaces.products.index', $tenant->slug)
