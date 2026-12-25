@@ -62,7 +62,7 @@ class WarehouseLocationController extends Controller
     public function destroy(Tenant $tenant, Branch $branch, Warehouse $warehouse, WarehouseLocation $location): RedirectResponse
     {
         abort_if($location->code === 'DEFAULT', 422, 'The default storage location cannot be deleted.');
-        abort_if($location->stocks()->exists() || $location->movements()->exists() || $location->purchaseOrders()->exists() || $location->salesOrders()->exists() || $location->sourceTransfers()->exists() || $location->destinationTransfers()->exists(), 422, 'This location has inventory history and cannot be deleted. Set it to inactive instead.');
+        abort_if($location->stocks()->exists() || $location->movements()->exists() || $location->purchaseOrders()->exists() || $location->salesOrders()->exists() || $location->sourceTransfers()->exists() || $location->destinationTransfers()->exists() || $location->stockAdjustments()->exists(), 422, 'This location has inventory history and cannot be deleted. Set it to inactive instead.');
 
         $location->delete();
 
