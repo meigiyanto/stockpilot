@@ -22,6 +22,7 @@ return new class extends Migration
             $table->string('status', 24)->default('active');
             $table->timestamps();
             $table->unique(['tenant_id', 'id']);
+            $table->unique(['tenant_id', 'warehouse_id', 'id'], 'warehouse_locations_tenant_warehouse_id_unique');
             $table->unique(['tenant_id', 'warehouse_id', 'code'], 'warehouse_locations_code_unique');
             $table->index(['tenant_id', 'warehouse_id', 'status']);
             $table->foreign(['tenant_id', 'warehouse_id'])
