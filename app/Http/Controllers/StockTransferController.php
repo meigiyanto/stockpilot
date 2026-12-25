@@ -110,9 +110,9 @@ class StockTransferController extends Controller
         ]);
     }
 
-    public function post(Tenant $tenant, StockTransfer $stockTransfer, InventoryService $inventory): RedirectResponse
+    public function post(Request $request, Tenant $tenant, StockTransfer $stockTransfer, InventoryService $inventory): RedirectResponse
     {
-        DB::transaction(function () use ($tenant, $stockTransfer, $inventory, request()): void {
+        DB::transaction(function () use ($request, $tenant, $stockTransfer, $inventory): void {
             $transfer = StockTransfer::query()
                 ->where('tenant_id', $tenant->id)
                 ->whereKey($stockTransfer->id)
@@ -148,6 +148,8 @@ class StockTransferController extends Controller
             $destinationWarehouse = $warehouses->get($transfer->destination_warehouse_id);
             $sourceLocation = $locations->get($transfer->source_location_id);
             $destinationLocation = $locations->get($transfer->destination_location_id);
+            abort_unless((int) $sourceLocation->warehouse_id === (int) $sourceWarehouse->id
+                && (int) $destinationLocation->warehouse_id === (int) $destinationWarehouse->id, 404);
 
             $items = StockTransferItem::query()
                 ->where('tenant_id', $tenant->id)
@@ -161,7 +163,7 @@ class StockTransferController extends Controller
                     $item->product,
                     $sourceWarehouse,
                     (float) $item->quantity,
-                    request()->user(),
+                    $request->user(),
                     'transfer',
                     $transfer->transfer_number,
                     'Transfer out to '.$destinationWarehouse->code,
@@ -173,7 +175,7 @@ class StockTransferController extends Controller
                     $item->product,
                     $destinationWarehouse,
                     (float) $item->quantity,
-                    request()->user(),
+                    $request->user(),
                     'transfer',
                     null,
                     $transfer->transfer_number,
