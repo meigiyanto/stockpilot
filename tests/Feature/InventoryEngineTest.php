@@ -12,6 +12,7 @@ use App\Models\Warehouse;
 use App\Services\InventoryService;
 use Illuminate\Foundation\Testing\LazilyRefreshDatabase;
 use Illuminate\Validation\ValidationException;
+use Symfony\Component\HttpKernel\Exception\HttpException;
 use Tests\TestCase;
 
 class InventoryEngineTest extends TestCase
@@ -122,7 +123,7 @@ class InventoryEngineTest extends TestCase
         $otherTenant = Tenant::factory()->create();
         $product = Product::factory()->forTenant($otherTenant)->create();
 
-        $this->expectException(\Symfony\Component\HttpKernel\Exception\HttpException::class);
+        $this->expectException(HttpException::class);
         app(InventoryService::class)->receive($tenant, $product, $warehouse, 1, $actor);
     }
 
