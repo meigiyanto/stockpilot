@@ -31,6 +31,9 @@
                 <a href="{{ route('workspaces.reports.index', $tenant->slug) }}" class="block rounded-lg px-4 py-3 text-sm text-slate-300 hover:bg-slate-800">Reports</a>
                 <a href="{{ route('workspaces.billing.index', $tenant->slug) }}" class="block rounded-lg px-4 py-3 text-sm text-slate-300 hover:bg-slate-800">Billing</a>
                 <a href="{{ route('workspaces.audit-logs.index', $tenant->slug) }}" class="block rounded-lg px-4 py-3 text-sm text-slate-300 hover:bg-slate-800">Audit Logs</a>
+                @if (auth()->user()?->is_platform_admin)
+                    <a href="{{ route('platform.plans.index') }}" class="block rounded-lg px-4 py-3 text-sm text-slate-300 hover:bg-slate-800">Platform Plans</a>
+                @endif
             @else
                 <span class="block rounded-lg px-4 py-3 text-sm text-slate-500">Inventory</span>
             @endif
