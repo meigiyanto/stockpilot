@@ -17,6 +17,7 @@ return new class extends Migration
             $table->string('address')->nullable();
             $table->string('status', 24)->default('active');
             $table->timestamps();
+            $table->unique(['tenant_id', 'id']);
             $table->unique(['tenant_id', 'code']);
             $table->index(['tenant_id', 'branch_id', 'status']);
             $table->foreign(['tenant_id', 'branch_id'])

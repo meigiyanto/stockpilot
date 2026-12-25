@@ -4,6 +4,7 @@ use App\Http\Controllers\Auth\AuthenticatedSessionController;
 use App\Http\Controllers\Auth\RegisteredUserController;
 use App\Http\Controllers\BranchController;
 use App\Http\Controllers\CategoryController;
+use App\Http\Controllers\InventoryController;
 use App\Http\Controllers\ProductController;
 use App\Http\Controllers\TenantMemberController;
 use App\Http\Controllers\UnitController;
@@ -39,6 +40,8 @@ Route::middleware('auth')->group(function (): void {
         Route::delete('/members/{user}', [TenantMemberController::class, 'destroy'])->name('members.destroy');
 
         Route::middleware('tenant.owner')->group(function (): void {
+            Route::get('/inventory', [InventoryController::class, 'index'])->name('inventory.index');
+            Route::post('/inventory/adjust', [InventoryController::class, 'adjust'])->name('inventory.adjust');
             Route::resource('branches', BranchController::class)->except(['show'])->scoped();
             Route::resource('branches.warehouses', WarehouseController::class)->except(['show'])->scoped();
             Route::resource('categories', CategoryController::class)->except(['show'])->scoped();
