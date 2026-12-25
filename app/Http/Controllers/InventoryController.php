@@ -18,7 +18,7 @@ class InventoryController extends Controller
     public function index(Request $request, Tenant $tenant): View
     {
         $stocks = InventoryStock::query()
-            ->with(['product', 'warehouse.branch'])
+            ->with(['product.unit', 'warehouse.branch'])
             ->where('tenant_id', $tenant->id)
             ->when($request->filled('search'), function ($query) use ($request): void {
                 $search = $request->string('search')->toString();
@@ -29,7 +29,7 @@ class InventoryController extends Controller
             ->paginate(20)
             ->withQueryString();
 
-        $warehouses = $tenant->branches()->with('warehouses')->get()->flatMap->warehouses;
+        $warehouses = $tenant->branches()->with(['warehouses' => fn ($query) => $query->where('status', 'active')])->get()->flatMap->warehouses;
         $movements = StockMovement::query()->with(['product', 'warehouse', 'creator'])
             ->where('tenant_id', $tenant->id)->latest()->limit(10)->get();
 
