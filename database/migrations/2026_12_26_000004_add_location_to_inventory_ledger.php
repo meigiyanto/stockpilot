@@ -9,6 +9,13 @@ return new class extends Migration
 {
     public function up(): void
     {
+        Schema::table('warehouse_locations', function (Blueprint $table) {
+            $table->unique(
+                ['tenant_id', 'warehouse_id', 'id'],
+                'warehouse_locations_tenant_warehouse_id_unique'
+            );
+        });
+
         Schema::table('inventory_stocks', function (Blueprint $table) {
             $table->unsignedBigInteger('location_id')->nullable()->after('warehouse_id');
         });
@@ -101,6 +108,10 @@ return new class extends Migration
                 ['tenant_id', 'product_id', 'warehouse_id'],
                 'inventory_stocks_product_warehouse_unique'
             );
+        });
+
+        Schema::table('warehouse_locations', function (Blueprint $table) {
+            $table->dropUnique('warehouse_locations_tenant_warehouse_id_unique');
         });
     }
 };
