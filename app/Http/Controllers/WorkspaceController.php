@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\AuditLog;
 use App\Models\Tenant;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\RedirectResponse;
@@ -48,6 +49,17 @@ class WorkspaceController extends Controller
 
             return $tenant;
         });
+
+        AuditLog::query()->create([
+            'tenant_id' => $tenant->id,
+            'user_id' => $request->user()->id,
+            'event' => 'workspaces.store',
+            'subject_type' => Tenant::class,
+            'subject_id' => (string) $tenant->id,
+            'properties' => ['status_code' => 201],
+            'ip_address' => $request->ip(),
+            'user_agent' => substr((string) $request->userAgent(), 0, 512),
+        ]);
 
         return redirect()->route('workspaces.show', $tenant->slug)
             ->with('status', 'Workspace created successfully.');
