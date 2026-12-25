@@ -13,7 +13,8 @@
 
 Set these values in the environment:
 
-- `MIDTRANS_SERVER_KEY`: private server key; never expose it to browser code.
+- `MIDTRANS_SERVER_KEY`: private server key for authenticated server-side Snap requests; never expose it to browser code.
+- `MIDTRANS_SIGNATURE_KEY`: notification Signature Secret Key. It may differ from the Server Key; use the dedicated Signature Secret Key to verify webhook signatures.
 - `MIDTRANS_CLIENT_KEY`: public client key for future client-side Snap integrations.
 - `MIDTRANS_IS_PRODUCTION=false` for sandbox, `true` only for production credentials.
 
@@ -29,12 +30,14 @@ Register the notification endpoint as `https://your-domain.example/webhooks/midt
 | `pending` | `pending` | No activation |
 | `expire` | `expired` | Expires the pending subscription |
 | `cancel`, `deny`, `failure` | `cancelled` or `failed` | Cancels the pending subscription |
-| `partial_refund` | `partially_refunded` | Does not automatically revoke access |
-| `refund` | `refunded` | Cancels the associated active subscription |
+| `partial_refund` | `partial_refund_pending`, then `partially_refunded` after `bank_confirmed_at` | Does not automatically revoke access |
+| `refund` | `refund_pending`, then `refunded` after `bank_confirmed_at` | Cancels the associated active subscription only after refund confirmation |
+| `partial_chargeback` | `partially_disputed` | Flags the payment for review; access remains active pending a business decision |
+| `chargeback` | `chargeback` | Cancels the associated active subscription |
 
 Partial-refund policy is intentionally conservative: the payment is marked partially refunded but the subscription remains active. Any business policy that should revoke access after a partial refund must be decided explicitly and implemented with a documented proration/refund policy.
 
-Repeated notifications are idempotent. A later full refund can transition a partially refunded payment to refunded. A payment marked paid cannot be downgraded by a late pending/failed/expired notification. A delayed settlement for an already-cancelled checkout is recorded as paid but does not silently reactivate that cancelled subscription. A delayed settlement for an expired subscription also will not replace a different plan that has since become active; reconcile these exceptional payments against Midtrans and apply an approved credit or refund manually.
+Refund notifications are not treated as completed until Midtrans includes `bank_confirmed_at`; the earlier notification is retained as a pending refund state. This avoids revoking service before the bank/payment provider confirms the refund.\n\nRepeated notifications are idempotent. A later full refund can transition a partially refunded payment to refunded. A payment marked paid cannot be downgraded by a late pending/failed/expired notification. A delayed settlement for an already-cancelled checkout is recorded as paid but does not silently reactivate that cancelled subscription. A delayed settlement for an expired subscription also will not replace a different plan that has since become active; reconcile these exceptional payments against Midtrans and apply an approved credit or refund manually.
 
 ## Operational checks
 
