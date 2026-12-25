@@ -9,6 +9,7 @@ use App\Models\Tenant;
 use App\Models\Warehouse;
 use App\Models\WarehouseLocation;
 use App\Services\InventoryService;
+use App\Support\DecimalMath;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -59,7 +60,7 @@ class StockTransferController extends Controller
             'notes' => ['nullable', 'string', 'max:4000'],
             'items' => ['required', 'array', 'min:1', 'max:100'],
             'items.*.product_id' => ['required', 'integer', Rule::exists('products', 'id')->where('tenant_id', $tenant->id)->where('status', 'active')->where('track_inventory', true)],
-            'items.*.quantity' => ['required', 'numeric', 'gt:0', 'max:999999999999.9999'],
+            'items.*.quantity' => ['required', 'numeric', 'decimal:0,4', 'gt:0', 'max:999999999999.9999'],
         ]);
 
         if ((int) $data['source_location_id'] === (int) $data['destination_location_id']) {
@@ -86,7 +87,7 @@ class StockTransferController extends Controller
                 $transfer->items()->create([
                     'tenant_id' => $tenant->id,
                     'product_id' => $item['product_id'],
-                    'quantity' => number_format((float) $item['quantity'], 4, '.', ''),
+                    'quantity' => DecimalMath::format(DecimalMath::toScaledUnits($item['quantity'], 4, 999999999999), 4),
                 ]);
             }
 
@@ -154,6 +155,7 @@ class StockTransferController extends Controller
             $items = StockTransferItem::query()
                 ->where('tenant_id', $tenant->id)
                 ->where('stock_transfer_id', $transfer->id)
+                ->orderBy('product_id')
                 ->lockForUpdate()
                 ->get();
 
@@ -162,7 +164,7 @@ class StockTransferController extends Controller
                     $tenant,
                     $item->product,
                     $sourceWarehouse,
-                    (float) $item->quantity,
+                    (string) $item->quantity,
                     $request->user(),
                     'transfer',
                     $transfer->transfer_number,
