@@ -29,6 +29,34 @@ class InventoryEngineTest extends TestCase
         return compact('tenant', 'warehouse', 'product', 'actor');
     }
 
+    public function test_a_workspace_owner_can_view_inventory_and_record_a_stock_adjustment(): void
+    {
+        ['tenant' => $tenant, 'warehouse' => $warehouse, 'product' => $product, 'actor' => $actor] = $this->inventoryContext();
+        $tenant->users()->attach($actor, ['role' => 'owner']);
+
+        $this->actingAs($actor)->get(route('workspaces.inventory.index', $tenant->slug))->assertOk();
+        $response = $this->actingAs($actor)->post(route('workspaces.inventory.adjust', $tenant->slug), [
+            'product_id' => $product->id,
+            'warehouse_id' => $warehouse->id,
+            'direction' => 'in',
+            'quantity' => 8,
+            'unit_cost' => 12500,
+            'reference' => 'OPENING-001',
+        ]);
+
+        $response->assertRedirect(route('workspaces.inventory.index', $tenant->slug));
+        $this->assertDatabaseHas('inventory_stocks', ['tenant_id' => $tenant->id, 'product_id' => $product->id, 'warehouse_id' => $warehouse->id, 'quantity' => 8]);
+        $this->assertDatabaseHas('stock_movements', ['reference' => 'OPENING-001', 'reason' => 'adjustment', 'direction' => 'in']);
+    }
+
+    public function test_a_regular_workspace_member_cannot_access_inventory_adjustments(): void
+    {
+        ['tenant' => $tenant, 'actor' => $actor] = $this->inventoryContext();
+        $tenant->users()->attach($actor, ['role' => 'member']);
+
+        $this->actingAs($actor)->get(route('workspaces.inventory.index', $tenant->slug))->assertForbidden();
+    }
+
     public function test_receiving_stock_updates_balance_and_creates_ledger_entry(): void
     {
         ['tenant' => $tenant, 'warehouse' => $warehouse, 'product' => $product, 'actor' => $actor] = $this->inventoryContext();
@@ -109,6 +137,6 @@ class InventoryEngineTest extends TestCase
         $this->assertSame(3, StockMovement::query()->where('product_id', $product->id)->count());
         $this->assertSame('10.0000', StockMovement::query()->where('product_id', $product->id)->orderBy('id')->first()->quantity_after);
         $this->assertSame('8.0000', StockMovement::query()->where('product_id', $product->id)->orderBy('id')->skip(1)->first()->quantity_after);
-        $this->assertSame('13.0000', InventoryStock::query()->where('product_id', $product->id)->value('quantity'));
+        $this->assertSame('13.0000', InventoryStock::query()->where('product_id', $product->id)->first()->quantity);
     }
 }
