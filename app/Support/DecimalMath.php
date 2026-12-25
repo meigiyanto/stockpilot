@@ -20,7 +20,7 @@ final class DecimalMath
         }
 
         $scaled = BigDecimal::of($value)->toScale($decimalPlaces, RoundingMode::Unnecessary)->getUnscaledValue();
-        $maximum = BigInteger::of($maxWhole)->multipliedBy(BigInteger::ten()->power($decimalPlaces));
+        $maximum = BigInteger::of($maxWhole)->multipliedBy(BigInteger::of(10)->power($decimalPlaces));
 
         if ($scaled->getSign() < 0 || $scaled->compareTo($maximum) > 0) {
             throw new OverflowException('The decimal value exceeds the supported limit.');
