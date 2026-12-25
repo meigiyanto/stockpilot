@@ -54,7 +54,7 @@ class MidtransService
                     'finish' => route('workspaces.billing.index', $tenant->slug),
                 ],
                 'expiry' => [
-                    'start_time' => now()->format('Y-m-d H:i:s O'),
+                    'start_time' => now('Asia/Jakarta')->format('Y-m-d H:i:s O'),
                     'unit' => 'hour',
                     'duration' => 24,
                 ],
