@@ -38,6 +38,8 @@ APP_DEBUG=false
 APP_URL=https://your-domain.example
 APP_TIMEZONE=UTC
 APP_BUSINESS_TIMEZONE=Asia/Jakarta
+
+Keep `APP_TIMEZONE=UTC` for stored timestamps. `APP_BUSINESS_TIMEZONE` controls local report and audit-log date boundaries.
 LOG_LEVEL=warning
 
 DB_CONNECTION=mysql
