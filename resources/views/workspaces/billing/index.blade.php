@@ -12,8 +12,8 @@
         @if ($subscription)
             <div class="mt-4 flex flex-wrap items-start justify-between gap-4">
                 <div><p class="text-xl font-bold">{{ $subscription->plan->name }}</p><p class="mt-1 text-sm text-slate-500">{{ ucfirst($subscription->billing_cycle) }} · Active since {{ $subscription->starts_at?->timezone(config('app.business_timezone'))->format('d M Y') ?: '—' }}</p><p class="mt-1 text-sm text-slate-500">{{ $subscription->ends_at ? 'Current period ends '.$subscription->ends_at->timezone(config('app.business_timezone'))->format('d M Y') : 'No scheduled expiration' }}</p>@if ($subscription->cancel_at_period_end)<p class="mt-2 text-sm font-medium text-amber-700">Cancellation is scheduled for the end of this period.</p>@endif</div>
-                @if (! $pendingSubscription && (! $subscription->cancel_at_period_end || $upcomingSubscription))
-                    <form method="POST" action="{{ route('workspaces.billing.cancel', $tenant->slug) }}" onsubmit="return confirm('{{ $subscription->cancel_at_period_end ? 'Cancel the upcoming renewal?' : 'Schedule cancellation at the end of the current subscription period?' }}')">@csrf<button class="rounded-lg border border-red-200 px-4 py-2 text-sm text-red-600">{{ $subscription->cancel_at_period_end ? 'Cancel upcoming renewal' : 'Cancel subscription' }}</button></form>
+                @if (! $subscription->cancel_at_period_end && ! $pendingSubscription)
+                    <form method="POST" action="{{ route('workspaces.billing.cancel', $tenant->slug) }}" onsubmit="return confirm('{{ $subscription->cancel_at_period_end ? 'Cancel the upcoming renewal?' : 'Schedule cancellation at the end of the current subscription period?' }}')">@csrf<button class="rounded-lg border border-red-200 px-4 py-2 text-sm text-red-600">Cancel subscription</button></form>
                 @endif
             </div>
             <div class="mt-5 grid gap-3 text-sm sm:grid-cols-3"><div class="rounded-lg bg-slate-50 p-3"><p class="text-slate-500">Users</p><p class="mt-1 font-semibold">{{ $tenant->users()->count() }} / {{ $subscription->plan->max_users ?? 'Unlimited' }}</p></div><div class="rounded-lg bg-slate-50 p-3"><p class="text-slate-500">Products</p><p class="mt-1 font-semibold">{{ $tenant->products()->count() }} / {{ $subscription->plan->max_products ?? 'Unlimited' }}</p></div><div class="rounded-lg bg-slate-50 p-3"><p class="text-slate-500">Warehouses</p><p class="mt-1 font-semibold">{{ $tenant->branches()->withCount('warehouses')->get()->sum('warehouses_count') }} / {{ $subscription->plan->max_warehouses ?? 'Unlimited' }}</p></div></div>
@@ -26,9 +26,6 @@
             <h2 class="font-semibold text-blue-900">Upcoming subscription period</h2>
             <p class="mt-1 text-sm text-blue-800">{{ $upcomingSubscription->plan->name }} · {{ ucfirst($upcomingSubscription->billing_cycle) }}</p>
             <p class="mt-1 text-sm text-blue-800">Starts {{ $upcomingSubscription->starts_at->timezone(config('app.business_timezone'))->format('d M Y') }}. This period was purchased in advance and will become effective automatically.</p>
-            @if (! $subscription && ! $pendingSubscription)
-                <form method="POST" action="{{ route('workspaces.billing.cancel', $tenant->slug) }}" class="mt-3" onsubmit="return confirm('Cancel the upcoming subscription period?')">@csrf<button class="rounded-lg border border-blue-300 px-3 py-2 text-sm font-medium text-blue-900">Cancel upcoming subscription</button></form>
-            @endif
         </section>
     @endif
     @if ($pendingSubscription)
@@ -39,7 +36,7 @@
         </section>
     @endif
     <section class="mb-8">
-        <h2 class="mb-1 text-lg font-semibold text-slate-900">Available plans</h2><p class="mb-4 text-sm text-slate-500">Subscriptions are manually renewed. Switching to Free immediately ends paid access without a prorated refund; use Cancel subscription to keep access until the current period ends.</p>
+        <h2 class="mb-1 text-lg font-semibold text-slate-900">Available plans</h2><p class="mb-4 text-sm text-slate-500">Subscriptions are manually renewed. Free can be activated after all prepaid paid periods end. Use Cancel subscription to end the current period; any separately prepaid upcoming period remains valid.</p>
         <div class="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
             @forelse ($plans as $plan)
                 <article class="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
