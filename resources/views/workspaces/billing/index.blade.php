@@ -42,7 +42,13 @@
                     @if ($plan->yearly_price !== null)<p class="mt-1 text-sm text-slate-500">{{ $plan->currency }} {{ number_format($plan->yearly_price) }} / year</p>@endif
                     <ul class="mt-4 space-y-2 text-sm text-slate-600"><li>Users: {{ $plan->max_users ?? 'Unlimited' }}</li><li>Products: {{ $plan->max_products ?? 'Unlimited' }}</li><li>Warehouses: {{ $plan->max_warehouses ?? 'Unlimited' }}</li>@foreach ($plan->features ?? [] as $feature)<li>• {{ $feature }}</li>@endforeach</ul>
                     @if (! $pendingSubscription)
-                        <form method="POST" action="{{ route('workspaces.billing.subscribe', $tenant->slug) }}" class="mt-5 space-y-3">@csrf<input type="hidden" name="subscription_plan_id" value="{{ $plan->id }}"><label class="block text-sm font-medium text-slate-700">Billing cycle<select name="billing_cycle" class="mt-1 w-full rounded-lg border-slate-300 text-sm"><option value="monthly">Monthly</option>@if ($plan->yearly_price !== null)<option value="yearly">Yearly</option>@endif</select></label><button class="w-full rounded-lg bg-blue-600 px-4 py-2 text-sm font-semibold text-white">{{ $plan->monthly_price === 0 ? 'Activate free plan' : 'Choose plan' }}</button></form>
+                        @if ($plan->slug === 'free' && $hasPrepaidPaidPeriods)
+                            <p class="mt-5 rounded-lg bg-slate-50 p-3 text-sm text-slate-500">Available after all paid subscription periods have ended.</p>
+                        @elseif ($plan->slug === 'free' && $subscription?->plan?->slug === 'free')
+                            <p class="mt-5 rounded-lg bg-slate-50 p-3 text-sm text-slate-500">The Free plan is already active.</p>
+                        @else
+                            <form method="POST" action="{{ route('workspaces.billing.subscribe', $tenant->slug) }}" class="mt-5 space-y-3">@csrf<input type="hidden" name="subscription_plan_id" value="{{ $plan->id }}"><label class="block text-sm font-medium text-slate-700">Billing cycle<select name="billing_cycle" class="mt-1 w-full rounded-lg border-slate-300 text-sm"><option value="monthly">Monthly</option>@if ($plan->yearly_price !== null)<option value="yearly">Yearly</option>@endif</select></label><button class="w-full rounded-lg bg-blue-600 px-4 py-2 text-sm font-semibold text-white">{{ $plan->monthly_price === 0 ? 'Activate free plan' : 'Choose plan' }}</button></form>
+                        @endif
                     @endif
                 </article>
             @empty
