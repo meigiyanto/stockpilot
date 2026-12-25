@@ -16,7 +16,7 @@
         @forelse ($logs as $log)
             <article class="border-b border-slate-100 px-5 py-4 last:border-0">
                 <div class="flex flex-wrap items-start justify-between gap-3">
-                    <div><h2 class="font-semibold text-slate-900">{{ $log->event }}</h2><p class="mt-1 text-sm text-slate-500">{{ $log->user?->name ?: 'Deleted user' }} · {{ $log->created_at->format('d M Y H:i:s') }}</p></div>
+                    <div><h2 class="font-semibold text-slate-900">{{ $log->event }}</h2><p class="mt-1 text-sm text-slate-500">{{ $log->user?->name ?: 'Deleted user' }} · {{ $log->created_at->timezone(config('app.business_timezone'))->format('d M Y H:i:s') }}</p></div>
                     <span class="rounded-full bg-slate-100 px-2 py-1 text-xs">HTTP {{ $log->properties['status_code'] ?? '—' }}</span>
                 </div>
                 @if ($log->subject_type)
