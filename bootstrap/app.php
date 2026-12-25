@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Middleware\AuditTenantActivity;
 use App\Http\Middleware\EnsureTenantMembership;
 use App\Http\Middleware\EnsureTenantOwner;
 use Illuminate\Foundation\Application;
@@ -17,6 +18,7 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->alias([
             'tenant.member' => EnsureTenantMembership::class,
             'tenant.owner' => EnsureTenantOwner::class,
+            'audit.tenant' => AuditTenantActivity::class,
         ]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {
