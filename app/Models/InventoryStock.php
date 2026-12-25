@@ -7,7 +7,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class InventoryStock extends Model
 {
-    protected $fillable = ['tenant_id', 'product_id', 'warehouse_id', 'quantity'];
+    protected $fillable = ['tenant_id', 'product_id', 'warehouse_id', 'location_id', 'quantity'];
 
     protected function casts(): array
     {
@@ -27,5 +27,10 @@ class InventoryStock extends Model
     public function warehouse(): BelongsTo
     {
         return $this->belongsTo(Warehouse::class);
+    }
+
+    public function location(): BelongsTo
+    {
+        return $this->belongsTo(WarehouseLocation::class, 'location_id');
     }
 }
