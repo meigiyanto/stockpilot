@@ -29,6 +29,7 @@
                 <a href="{{ route('workspaces.stock-transfers.index', $tenant->slug) }}" class="block rounded-lg px-4 py-3 text-sm text-slate-300 hover:bg-slate-800">Stock Transfers</a>
                 <a href="{{ route('workspaces.stock-adjustments.index', $tenant->slug) }}" class="block rounded-lg px-4 py-3 text-sm text-slate-300 hover:bg-slate-800">Stock Adjustments</a>
                 <a href="{{ route('workspaces.reports.index', $tenant->slug) }}" class="block rounded-lg px-4 py-3 text-sm text-slate-300 hover:bg-slate-800">Reports</a>
+                <a href="{{ route('workspaces.billing.index', $tenant->slug) }}" class="block rounded-lg px-4 py-3 text-sm text-slate-300 hover:bg-slate-800">Billing</a>
                 <a href="{{ route('workspaces.audit-logs.index', $tenant->slug) }}" class="block rounded-lg px-4 py-3 text-sm text-slate-300 hover:bg-slate-800">Audit Logs</a>
             @else
                 <span class="block rounded-lg px-4 py-3 text-sm text-slate-500">Inventory</span>
