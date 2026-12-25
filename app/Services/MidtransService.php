@@ -123,7 +123,7 @@ class MidtransService
                 'pending' => 'pending',
                 'expire' => 'expired',
                 'cancel' => 'cancelled',
-                'deny' => 'failed',
+                'deny', 'failure' => 'failed',
                 'refund', 'partial_refund' => 'refunded',
                 default => 'pending',
             };
