@@ -9,6 +9,7 @@ use App\Http\Controllers\CustomerController;
 use App\Http\Controllers\InventoryController;
 use App\Http\Controllers\ProductController;
 use App\Http\Controllers\PurchaseOrderController;
+use App\Http\Controllers\ReportController;
 use App\Http\Controllers\SalesOrderController;
 use App\Http\Controllers\StockAdjustmentController;
 use App\Http\Controllers\StockTransferController;
@@ -50,6 +51,7 @@ Route::middleware('auth')->group(function (): void {
         Route::middleware('tenant.owner')->group(function (): void {
             Route::get('/inventory', [InventoryController::class, 'index'])->name('inventory.index');
             Route::get('/audit-logs', [AuditLogController::class, 'index'])->name('audit-logs.index');
+            Route::get('/reports', [ReportController::class, 'index'])->name('reports.index');
             Route::post('/inventory/adjust', [InventoryController::class, 'adjust'])->name('inventory.adjust');
             Route::resource('branches', BranchController::class)->except(['show'])->scoped();
             Route::resource('branches.warehouses', WarehouseController::class)->except(['show'])->scoped();
