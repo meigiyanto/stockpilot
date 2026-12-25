@@ -8,6 +8,7 @@ use Illuminate\Contracts\View\View;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use App\Services\TenantLimitService;
 use Illuminate\Validation\Rule;
 
 class TenantMemberController extends Controller
@@ -22,7 +23,7 @@ class TenantMemberController extends Controller
         ]);
     }
 
-    public function store(Request $request, Tenant $tenant): RedirectResponse
+    public function store(Request $request, Tenant $tenant, TenantLimitService $limits): RedirectResponse
     {
         $validated = $request->validate([
             'email' => ['required', 'email', 'exists:users,email'],
@@ -31,6 +32,7 @@ class TenantMemberController extends Controller
         DB::transaction(function () use ($request, $tenant, $validated): void {
             Tenant::query()->whereKey($tenant->id)->lockForUpdate()->firstOrFail();
             $this->authorizeOwner($request, $tenant);
+            $limits->assertCanCreate($tenant, 'users');
 
             $user = User::query()->where('email', strtolower(trim($validated['email'])))->firstOrFail();
             abort_if($tenant->users()->whereKey($user->id)->exists(), 422, 'This user is already a member.');
