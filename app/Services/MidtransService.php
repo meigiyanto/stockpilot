@@ -1,0 +1,185 @@
+<?php
+
+namespace App\Services;
+
+use App\Models\Payment;
+use App\Models\Subscription;
+use App\Models\Tenant;
+use App\Models\User;
+use App\Models\SubscriptionPlan;
+use Illuminate\Support\Arr;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Http;
+use RuntimeException;
+use Symfony\Component\HttpKernel\Exception\HttpException;
+
+class MidtransService
+{
+    public function createSnapTransaction(Payment $payment, Tenant $tenant, User $user, SubscriptionPlan $plan): array
+    {
+        $serverKey = (string) config('services.midtrans.server_key');
+
+        if ($serverKey === '') {
+            throw new RuntimeException('Midtrans server key is not configured.');
+        }
+
+        $baseUrl = config('services.midtrans.is_production')
+            ? 'https://app.midtrans.com'
+            : 'https://app.sandbox.midtrans.com';
+
+        $response = Http::withBasicAuth($serverKey, '')
+            ->acceptJson()
+            ->timeout(20)
+            ->post($baseUrl.'/snap/v1/transactions', [
+                'transaction_details' => [
+                    'order_id' => $payment->order_id,
+                    'gross_amount' => $payment->amount,
+                ],
+                'customer_details' => [
+                    'first_name' => $user->name,
+                    'email' => $user->email,
+                ],
+                'item_details' => [[
+                    'id' => 'subscription-'.$plan->id,
+                    'price' => $payment->amount,
+                    'quantity' => 1,
+                    'name' => 'StockPilot '.$plan->name.' subscription',
+                ]],
+                'callbacks' => [
+                    'finish' => route('workspaces.billing.index', $tenant->slug),
+                ],
+            ]);
+
+        if (! $response->successful()) {
+            throw new RuntimeException('Midtrans could not create the payment checkout session.');
+        }
+
+        $data = $response->json();
+
+        if (! is_array($data) || empty($data['token']) || empty($data['redirect_url'])) {
+            throw new RuntimeException('Midtrans returned an incomplete checkout response.');
+        }
+
+        return [
+            'snap_token' => $data['token'],
+            'checkout_url' => $data['redirect_url'],
+        ];
+    }
+
+    public function handleNotification(array $notification): Payment
+    {
+        foreach (['order_id', 'status_code', 'gross_amount', 'signature_key', 'transaction_status'] as $key) {
+            if (! isset($notification[$key]) || ! is_scalar($notification[$key])) {
+                throw new HttpException(422, 'Invalid payment notification.');
+            }
+        }
+
+        $serverKey = (string) config('services.midtrans.server_key');
+        $expectedSignature = hash(
+            'sha512',
+            (string) $notification['order_id'].
+            (string) $notification['status_code'].
+            (string) $notification['gross_amount'].
+            $serverKey,
+        );
+
+        if ($serverKey === '' || ! hash_equals($expectedSignature, (string) $notification['signature_key'])) {
+            throw new HttpException(403, 'Invalid payment notification signature.');
+        }
+
+        return DB::transaction(function () use ($notification): Payment {
+            $payment = Payment::query()
+                ->where('order_id', (string) $notification['order_id'])
+                ->lockForUpdate()
+                ->firstOrFail();
+
+            $notifiedAmount = number_format((float) $notification['gross_amount'], 2, '.', '');
+            $expectedAmount = number_format((float) $payment->amount, 2, '.', '');
+
+            if ($notifiedAmount !== $expectedAmount) {
+                throw new HttpException(422, 'Payment amount does not match the invoice.');
+            }
+
+            if ($payment->status === 'paid') {
+                return $payment;
+            }
+
+            $transactionStatus = (string) $notification['transaction_status'];
+            $fraudStatus = (string) ($notification['fraud_status'] ?? '');
+            $status = match ($transactionStatus) {
+                'settlement' => 'paid',
+                'capture' => $fraudStatus === 'accept' ? 'paid' : ($fraudStatus === 'challenge' ? 'pending' : 'failed'),
+                'pending' => 'pending',
+                'expire' => 'expired',
+                'cancel' => 'cancelled',
+                'deny' => 'failed',
+                'refund', 'partial_refund' => 'refunded',
+                default => 'pending',
+            };
+
+            $payment->update([
+                'provider_reference' => isset($notification['transaction_id']) ? (string) $notification['transaction_id'] : $payment->provider_reference,
+                'payment_type' => isset($notification['payment_type']) ? (string) $notification['payment_type'] : $payment->payment_type,
+                'status' => $status,
+                'paid_at' => $status === 'paid' ? now() : $payment->paid_at,
+                'expired_at' => $status === 'expired' ? now() : $payment->expired_at,
+                'failure_reason' => in_array($status, ['failed', 'cancelled', 'expired'], true) ? (string) ($notification['status_message'] ?? $transactionStatus) : null,
+                'provider_payload' => Arr::only($notification, [
+                    'transaction_status', 'transaction_id', 'payment_type', 'status_code',
+                    'fraud_status', 'settlement_time', 'transaction_time', 'currency',
+                ]),
+            ]);
+
+            $subscription = Subscription::query()
+                ->where('tenant_id', $payment->tenant_id)
+                ->whereKey($payment->subscription_id)
+                ->lockForUpdate()
+                ->firstOrFail();
+
+            if ($status === 'paid' && $subscription->status === 'pending') {
+                $tenant = Tenant::query()->whereKey($payment->tenant_id)->lockForUpdate()->firstOrFail();
+                $current = $tenant->subscriptions()
+                    ->where('status', 'active')
+                    ->whereKeyNot($subscription->id)
+                    ->lockForUpdate()
+                    ->get();
+
+                $startsAt = now();
+                foreach ($current as $activeSubscription) {
+                    if ($activeSubscription->plan_id === $subscription->subscription_plan_id
+                        && $activeSubscription->ends_at
+                        && $activeSubscription->ends_at->isFuture()) {
+                        $startsAt = $activeSubscription->ends_at->copy();
+                    } else {
+                        $activeSubscription->update([
+                            'status' => 'cancelled',
+                            'cancelled_at' => now(),
+                            'ends_at' => now(),
+                            'cancel_at_period_end' => false,
+                        ]);
+                    }
+                }
+
+                $subscription->update([
+                    'status' => 'active',
+                    'starts_at' => $startsAt,
+                    'ends_at' => $subscription->billing_cycle === 'yearly'
+                        ? $startsAt->copy()->addYear()
+                        : $startsAt->copy()->addMonth(),
+                    'provider' => 'midtrans',
+                ]);
+            } elseif (in_array($status, ['failed', 'cancelled', 'expired'], true) && $subscription->status === 'pending') {
+                $subscription->update(['status' => $status === 'expired' ? 'expired' : 'cancelled']);
+            } elseif ($status === 'refunded' && $subscription->status === 'active') {
+                $subscription->update([
+                    'status' => 'cancelled',
+                    'cancelled_at' => now(),
+                    'ends_at' => now(),
+                    'cancel_at_period_end' => false,
+                ]);
+            }
+
+            return $payment->refresh();
+        });
+    }
+}
