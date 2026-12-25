@@ -1,16 +1,16 @@
 <?php
 
-namespace App\\Services;
+namespace App\Services;
 
-use App\\Models\\InventoryStock;
-use App\\Models\\Product;
-use App\\Models\\StockMovement;
-use App\\Models\\Tenant;
-use App\\Models\\User;
-use App\\Models\\Warehouse;
-use App\\Models\\WarehouseLocation;
-use Illuminate\\Support\\Facades\\DB;
-use Illuminate\\Validation\\ValidationException;
+use App\Models\InventoryStock;
+use App\Models\Product;
+use App\Models\StockMovement;
+use App\Models\Tenant;
+use App\Models\User;
+use App\Models\Warehouse;
+use App\Models\WarehouseLocation;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
 
 class InventoryService
 {
@@ -142,7 +142,7 @@ class InventoryService
     {
         $value = (string) $value;
 
-        if (! preg_match('/^\\d+(?:\\.\\d{1,'.$decimalPlaces.'})?$/D', $value)) {
+        if (! preg_match('/^\d+(?:\.\d{1,'.$decimalPlaces.'})?$/D', $value)) {
             throw ValidationException::withMessages([$field => 'The value must be a non-negative decimal with at most '.$decimalPlaces.' decimal places.']);
         }
 
