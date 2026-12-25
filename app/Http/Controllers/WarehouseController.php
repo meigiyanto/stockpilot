@@ -50,7 +50,17 @@ class WarehouseController extends Controller
 
     public function update(Request $request, Tenant $tenant, Branch $branch, Warehouse $warehouse): RedirectResponse
     {
-        $warehouse->update($this->validatedData($request, $tenant, $warehouse));
+        $data = $this->validatedData($request, $tenant, $warehouse);
+
+        DB::transaction(function () use ($tenant, $warehouse, $data): void {
+            $lockedWarehouse = Warehouse::query()->where('tenant_id', $tenant->id)->whereKey($warehouse->id)->lockForUpdate()->firstOrFail();
+
+            if ($data['status'] === 'inactive') {
+                abort_if($lockedWarehouse->locations()->whereHas('stocks', fn ($query) => $query->where('quantity', '>', 0))->exists(), 422, 'Move all stock out of this warehouse before deactivating it.');
+            }
+
+            $lockedWarehouse->update($data);
+        });
 
         return redirect()->route('workspaces.branches.warehouses.index', [$tenant->slug, $branch->id])
             ->with('status', 'Warehouse updated successfully.');
@@ -58,14 +68,18 @@ class WarehouseController extends Controller
 
     public function destroy(Tenant $tenant, Branch $branch, Warehouse $warehouse): RedirectResponse
     {
-        abort_if(
-            $warehouse->purchaseOrders()->exists() || $warehouse->salesOrders()->exists() || $warehouse->outgoingTransfers()->exists() || $warehouse->incomingTransfers()->exists() || $warehouse->stockAdjustments()->exists() || $warehouse->locations()->where(fn ($query) => $query->whereHas('stocks')->orWhereHas('movements'))->exists(),
-            422,
-            'This warehouse contains inventory records and cannot be deleted.',
-        );
+        DB::transaction(function () use ($tenant, $warehouse): void {
+            $lockedWarehouse = Warehouse::query()->where('tenant_id', $tenant->id)->whereKey($warehouse->id)->lockForUpdate()->firstOrFail();
 
-        $warehouse->locations()->delete();
-        $warehouse->delete();
+            abort_if(
+                $lockedWarehouse->purchaseOrders()->exists() || $lockedWarehouse->salesOrders()->exists() || $lockedWarehouse->outgoingTransfers()->exists() || $lockedWarehouse->incomingTransfers()->exists() || $lockedWarehouse->stockAdjustments()->exists() || $lockedWarehouse->locations()->where(fn ($query) => $query->whereHas('stocks')->orWhereHas('movements'))->exists(),
+                422,
+                'This warehouse contains inventory records and cannot be deleted.',
+            );
+
+            $lockedWarehouse->locations()->delete();
+            $lockedWarehouse->delete();
+        });
 
         return redirect()->route('workspaces.branches.warehouses.index', [$tenant->slug, $branch->id])
             ->with('status', 'Warehouse deleted successfully.');
