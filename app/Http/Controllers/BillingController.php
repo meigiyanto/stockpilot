@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\AuditLog;
 use App\Models\Subscription;
 use App\Models\SubscriptionPlan;
 use App\Models\Tenant;
@@ -106,8 +107,45 @@ class BillingController extends Controller
             $payment->update($checkout);
         } catch (Throwable $exception) {
             report($exception);
-            $payment->update(['status' => 'failed', 'failure_reason' => 'Checkout initialization failed.']);
-            $subscription->update(['status' => 'cancelled', 'cancelled_at' => now()]);
+
+            $paymentWasConfirmed = DB::transaction(function () use ($tenant, $payment, $subscription): bool {
+                Tenant::query()->whereKey($tenant->id)->lockForUpdate()->firstOrFail();
+                $lockedPayment = $payment->newQuery()->whereKey($payment->id)->lockForUpdate()->firstOrFail();
+
+                if ($lockedPayment->status !== 'pending') {
+                    return $lockedPayment->status === 'paid';
+                }
+
+                $lockedPayment->update([
+                    'status' => 'failed',
+                    'failure_reason' => 'Checkout initialization failed.',
+                ]);
+
+                $lockedSubscription = Subscription::query()
+                    ->where('tenant_id', $tenant->id)
+                    ->whereKey($subscription->id)
+                    ->lockForUpdate()
+                    ->firstOrFail();
+
+                if ($lockedSubscription->status === 'pending') {
+                    $lockedSubscription->update(['status' => 'cancelled', 'cancelled_at' => now()]);
+                }
+
+                AuditLog::query()->create([
+                    'tenant_id' => $tenant->id,
+                    'event' => 'billing.payment.checkout_failed',
+                    'subject_type' => get_class($lockedPayment),
+                    'subject_id' => (string) $lockedPayment->id,
+                    'properties' => ['order_id' => $lockedPayment->order_id, 'reason' => 'Checkout initialization failed.'],
+                ]);
+
+                return false;
+            });
+
+            if ($paymentWasConfirmed) {
+                return redirect()->route('workspaces.billing.index', $tenant->slug)
+                    ->with('status', 'The payment was confirmed. Your subscription status has been updated.');
+            }
 
             return back()->withErrors(['payment' => 'The payment checkout could not be initialized. Please try again later.']);
         }
