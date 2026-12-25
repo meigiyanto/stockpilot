@@ -72,10 +72,12 @@ Route::middleware(['auth', 'verified'])->group(function (): void {
         ->name('workspaces.show');
 
     Route::middleware(['tenant.member', 'audit.tenant'])->prefix('workspaces/{tenant:slug}')->name('workspaces.')->group(function (): void {
-        Route::get('/members', [TenantMemberController::class, 'index'])->name('members.index');
-        Route::post('/members', [TenantMemberController::class, 'store'])->name('members.store');
-        Route::patch('/members/{user}', [TenantMemberController::class, 'update'])->name('members.update');
-        Route::delete('/members/{user}', [TenantMemberController::class, 'destroy'])->name('members.destroy');
+        Route::middleware(['tenant.owner', 'subscription.active'])->group(function (): void {
+            Route::get('/members', [TenantMemberController::class, 'index'])->name('members.index');
+            Route::post('/members', [TenantMemberController::class, 'store'])->name('members.store');
+            Route::patch('/members/{user}', [TenantMemberController::class, 'update'])->name('members.update');
+            Route::delete('/members/{user}', [TenantMemberController::class, 'destroy'])->name('members.destroy');
+        });
 
         Route::middleware(['tenant.owner', 'subscription.active'])->group(function (): void {
             Route::get('/inventory', [InventoryController::class, 'index'])->name('inventory.index');
