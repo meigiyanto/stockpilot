@@ -2,7 +2,7 @@ name: Laravel CI
 
 on:
   push:
-    branches: [main, 'feature/**']
+    branches: [main, 'feature/**', 'fix/**']
   pull_request:
     branches: [main]
   workflow_dispatch:
@@ -20,7 +20,7 @@ jobs:
   tests:
     name: PHPUnit and Pint
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
       - name: Set up PHP
@@ -30,13 +30,28 @@ jobs:
           extensions: mbstring, dom, fileinfo, sqlite3, pdo_sqlite, xml, curl, zip, bcmath, intl
           coverage: none
           tools: composer:v2
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: npm
+      - name: Prepare CI report directory
+        run: mkdir -p storage/test-results
       - name: Install Composer dependencies
-        run: composer install --no-interaction --prefer-dist --no-progress
+        run: |
+          set -o pipefail
+          composer install --no-interaction --prefer-dist --no-progress --verbose 2>&1 | tee storage/test-results/composer-install.log
+      - name: Install frontend dependencies and build assets
+        run: |
+          npm ci
+          npm run build
       - name: Prepare Laravel environment
         run: |
           cp .env.example .env
           php artisan key:generate
           mkdir -p storage/test-results
+      - name: Capture workspace route registration
+        run: php artisan route:list --path=workspaces -v > storage/test-results/routes.txt
       - name: Run the complete PHPUnit suite
         run: vendor/bin/phpunit --log-junit storage/test-results/junit.xml
       - name: Build readable test failure report
@@ -48,6 +63,10 @@ jobs:
           $file = 'storage/test-results/junit.xml';
           if (! is_file($file)) {
               $report .= "JUnit report was not generated. Check PHPUnit logs.\n";
+              $composerLog = 'storage/test-results/composer-install.log';
+              if (is_file($composerLog)) {
+                  $report .= "\n### Composer install output\n\n~~~text\n" . substr(file_get_contents($composerLog), -12000) . "\n~~~\n";
+              }
           } else {
               $xml = new DOMDocument();
               if (! $xml->load($file)) {
@@ -86,8 +105,24 @@ jobs:
           file_put_contents(getenv('GITHUB_STEP_SUMMARY'), $report);
           PHP
       - name: Check code style with Pint
+        if: always() && hashFiles('vendor/bin/pint') != ''
+        run: |
+          set -o pipefail
+          vendor/bin/pint --test --verbose 2>&1 | tee storage/test-results/pint.log
+      - name: Append CI diagnostics
         if: always()
-        run: vendor/bin/pint --test
+        run: |
+          for file in storage/test-results/routes.txt storage/test-results/pint.log; do
+            if [ -f "$file" ]; then
+              {
+                echo
+                echo "### $(basename "$file")"
+                echo '~~~text'
+                tail -n 120 "$file"
+                echo '~~~'
+              } | tee -a storage/test-results/failure-summary.md >> "$GITHUB_STEP_SUMMARY"
+            fi
+          done
       - name: Publish failures to the pull request
         if: failure()
         uses: actions/github-script@v7

@@ -2,12 +2,13 @@
 
 namespace Database\Factories;
 
+use App\Models\Branch;
 use App\Models\Tenant;
 use Illuminate\Database\Eloquent\Factories\Factory;
 use Illuminate\Support\Str;
 
 /**
- * @extends Factory<\App\Models\Branch>
+ * @extends Factory<Branch>
  */
 class BranchFactory extends Factory
 {

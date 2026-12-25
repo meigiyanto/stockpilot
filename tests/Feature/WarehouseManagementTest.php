@@ -112,6 +112,7 @@ class WarehouseManagementTest extends TestCase
             'status' => 'inactive',
         ]);
     }
+
     public function test_the_database_rejects_a_warehouse_linked_to_another_tenants_branch(): void
     {
         $tenant = Tenant::factory()->create();
@@ -128,5 +129,4 @@ class WarehouseManagementTest extends TestCase
             'status' => 'active',
         ]);
     }
-
 }
