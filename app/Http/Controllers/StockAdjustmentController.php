@@ -146,9 +146,11 @@ class StockAdjustmentController extends Controller
 
                 $systemUnits = DecimalMath::toScaledUnits((string) ($stock?->quantity ?? '0'), 4, '999999999999');
                 $countedUnits = DecimalMath::toScaledUnits((string) $item->counted_quantity, 4, '999999999999');
-                $differenceUnits = $countedUnits - $systemUnits;
+                $differenceUnits = $countedUnits->minus($systemUnits);
+                $differenceIsNegative = $differenceUnits->getSign() < 0;
+                $absoluteDifferenceUnits = $differenceIsNegative ? $differenceUnits->negated() : $differenceUnits;
 
-                if ($differenceUnits > 0) {
+                if ($differenceUnits->compareTo(0) > 0) {
                     $inventory->receive(
                         $tenant,
                         $item->product,
@@ -161,12 +163,12 @@ class StockAdjustmentController extends Controller
                         'Physical stock count adjustment',
                         $location,
                     );
-                } elseif ($differenceUnits < 0) {
+                } elseif ($differenceUnits->compareTo(0) < 0) {
                     $inventory->issue(
                         $tenant,
                         $item->product,
                         $warehouse,
-                        DecimalMath::format(abs($differenceUnits), 4),
+                        DecimalMath::format($absoluteDifferenceUnits, 4),
                         $request->user(),
                         'adjustment',
                         $adjustment->adjustment_number,
