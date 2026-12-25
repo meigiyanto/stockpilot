@@ -7,6 +7,12 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class StockMovement extends Model
 {
+    protected static function booted(): void
+    {
+        static::updating(fn () => throw new \\LogicException('Stock movements are append-only. Record a compensating event instead.'));
+        static::deleting(fn () => throw new \\LogicException('Stock movements cannot be deleted through the application.'));
+    }
+
     protected $fillable = [
         'tenant_id', 'product_id', 'warehouse_id', 'location_id', 'created_by', 'direction',
         'reason', 'quantity', 'quantity_before', 'quantity_after', 'unit_cost', 'reference', 'notes',
