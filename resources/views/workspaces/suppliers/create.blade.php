@@ -1,0 +1,11 @@
+@extends('layouts.app')
+
+@section('title', 'Create supplier')
+
+@section('content')
+<div class="mx-auto max-w-2xl px-5 py-10">
+    <a href="{{ route('workspaces.suppliers.index', $tenant->slug) }}" class="text-sm font-medium text-blue-600">← Back to suppliers</a>
+    <h1 class="mt-3 text-2xl font-bold text-slate-900">Create supplier</h1>
+    <form method="POST" action="{{ route('workspaces.suppliers.store', $tenant->slug) }}" class="mt-6">@csrf @include('workspaces.suppliers.form', ['supplier' => null])</form>
+</div>
+@endsection
