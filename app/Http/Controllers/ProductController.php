@@ -1,0 +1,114 @@
+<?php
+
+namespace App\Http\Controllers;
+
+use App\Models\Product;
+use App\Models\Tenant;
+use Illuminate\Contracts\View\View;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+use Illuminate\Validation\Rule;
+
+class ProductController extends Controller
+{
+    public function index(Request $request, Tenant $tenant): View
+    {
+        $products = $tenant->products()
+            ->with(['category', 'unit'])
+            ->when($request->filled('search'), function ($query) use ($request): void {
+                $search = $request->string('search')->trim()->toString();
+                $query->where(function ($query) use ($search): void {
+                    $query->where('name', 'like', "%{$search}%")
+                        ->orWhere('sku', 'like', "%{$search}%")
+                        ->orWhere('barcode', 'like', "%{$search}%");
+                });
+            })
+            ->when($request->filled('category_id'), fn ($query) => $query->where('category_id', $request->integer('category_id')))
+            ->when($request->filled('status'), fn ($query) => $query->where('status', $request->string('status')->toString()))
+            ->orderBy('name')
+            ->paginate(15)
+            ->withQueryString();
+
+        return view('workspaces.products.index', [
+            'tenant' => $tenant,
+            'products' => $products,
+            'categories' => $tenant->categories()->orderBy('name')->get(),
+        ]);
+    }
+
+    public function create(Tenant $tenant): View
+    {
+        return view('workspaces.products.create', [
+            'tenant' => $tenant,
+            'categories' => $tenant->categories()->where('status', 'active')->orderBy('name')->get(),
+            'units' => $tenant->units()->where('status', 'active')->orderBy('name')->get(),
+        ]);
+    }
+
+    public function store(Request $request, Tenant $tenant): RedirectResponse
+    {
+        $tenant->products()->create($this->validatedData($request, $tenant));
+
+        return redirect()->route('workspaces.products.index', $tenant->slug)
+            ->with('status', 'Product created successfully.');
+    }
+
+    public function edit(Tenant $tenant, Product $product): View
+    {
+        return view('workspaces.products.edit', [
+            'tenant' => $tenant,
+            'product' => $product,
+            'categories' => $tenant->categories()->orderBy('name')->get(),
+            'units' => $tenant->units()->orderBy('name')->get(),
+        ]);
+    }
+
+    public function update(Request $request, Tenant $tenant, Product $product): RedirectResponse
+    {
+        $product->update($this->validatedData($request, $tenant, $product));
+
+        return redirect()->route('workspaces.products.index', $tenant->slug)
+            ->with('status', 'Product updated successfully.');
+    }
+
+    public function destroy(Tenant $tenant, Product $product): RedirectResponse
+    {
+        $product->delete();
+
+        return redirect()->route('workspaces.products.index', $tenant->slug)
+            ->with('status', 'Product deleted successfully.');
+    }
+
+    private function validatedData(Request $request, Tenant $tenant, ?Product $product = null): array
+    {
+        return $request->validate([
+            'category_id' => [
+                'nullable',
+                Rule::exists('categories', 'id')->where('tenant_id', $tenant->id),
+            ],
+            'unit_id' => [
+                'required',
+                Rule::exists('units', 'id')->where('tenant_id', $tenant->id),
+            ],
+            'sku' => [
+                'required',
+                'string',
+                'max:64',
+                'alpha_dash',
+                Rule::unique('products')->where('tenant_id', $tenant->id)->ignore($product),
+            ],
+            'barcode' => [
+                'nullable',
+                'string',
+                'max:100',
+                Rule::unique('products')->where('tenant_id', $tenant->id)->ignore($product),
+            ],
+            'name' => ['required', 'string', 'max:180'],
+            'description' => ['nullable', 'string', 'max:5000'],
+            'cost_price' => ['required', 'numeric', 'min:0', 'max:9999999999999.99'],
+            'selling_price' => ['required', 'numeric', 'min:0', 'max:9999999999999.99'],
+            'track_inventory' => ['required', 'boolean'],
+            'status' => ['required', Rule::in(['active', 'inactive'])],
+        ]);
+    }
+}
