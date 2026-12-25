@@ -171,7 +171,7 @@ class PurchaseOrderController extends Controller
 
             abort_unless(in_array($order->status, ['ordered', 'partially_received'], true), 422, 'Only ordered purchase orders can be received.');
 
-            $warehouse = Warehouse::query()->where('tenant_id', $tenant->id)->whereKey($order->warehouse_id)->firstOrFail();
+            $warehouse = Warehouse::query()->where('tenant_id', $tenant->id)->whereKey($order->warehouse_id)->lockForUpdate()->firstOrFail();
             $location = WarehouseLocation::query()
                 ->where('tenant_id', $tenant->id)
                 ->where('warehouse_id', $warehouse->id)
