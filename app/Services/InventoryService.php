@@ -60,14 +60,15 @@ class InventoryService
             404,
         );
 
-        if (! $product->track_inventory) {
-            throw ValidationException::withMessages(['product_id' => 'Inventory tracking is disabled for this product.']);
-        }
-
         abort_unless($tenant->users()->whereKey($actor->id)->exists(), 403);
 
         return DB::transaction(function () use ($tenant, $product, $warehouse, $location, $direction, $quantityUnits, $actor, $reason, $unitCostValue, $reference, $notes): StockMovement {
             $lockedWarehouse = Warehouse::query()->where('tenant_id', $tenant->id)->whereKey($warehouse->id)->lockForUpdate()->firstOrFail();
+            $lockedProduct = Product::query()->where('tenant_id', $tenant->id)->whereKey($product->id)->lockForUpdate()->firstOrFail();
+
+            if (! $lockedProduct->track_inventory) {
+                throw ValidationException::withMessages(['product_id' => 'Inventory tracking is disabled for this product.']);
+            }
 
             if ($lockedWarehouse->status !== 'active') {
                 throw ValidationException::withMessages(['warehouse_id' => 'Stock cannot be moved into or out of an inactive warehouse.']);
@@ -94,7 +95,7 @@ class InventoryService
             $stock = InventoryStock::query()->firstOrCreate(
                 [
                     'tenant_id' => $tenant->id,
-                    'product_id' => $product->id,
+                    'product_id' => $lockedProduct->id,
                     'warehouse_id' => $lockedWarehouse->id,
                     'location_id' => $location->id,
                 ],
