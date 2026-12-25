@@ -72,4 +72,9 @@ class Warehouse extends Model
     {
         return $this->hasMany(StockTransfer::class, 'destination_warehouse_id');
     }
+
+    public function stockAdjustments(): HasMany
+    {
+        return $this->hasMany(StockAdjustment::class);
+    }
 }
