@@ -30,6 +30,8 @@ class WorkspaceController extends Controller
 
     public function store(Request $request): RedirectResponse
     {
+        $request->merge(['slug' => Str::slug($request->input('slug', $request->input('name', '')))]);
+
         $data = $request->validate([
             'name' => ['required', 'string', 'max:160'],
             'slug' => ['required', 'string', 'max:180', 'alpha_dash', Rule::unique('tenants', 'slug')],
