@@ -74,7 +74,6 @@ class ExpireSubscriptions extends Command
 
                         $lockedSubscription->update([
                             'status' => 'expired',
-                            'cancel_at_period_end' => false,
                         ]);
 
                         AuditLog::query()->create([
