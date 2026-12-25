@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Models\AuditLog;
 use App\Models\Payment;
 use App\Models\Subscription;
 use App\Models\Tenant;
@@ -109,6 +110,7 @@ class MidtransService
                 return $payment;
             }
 
+            $previousStatus = $payment->status;
             $transactionStatus = (string) $notification['transaction_status'];
             $fraudStatus = (string) ($notification['fraud_status'] ?? '');
             $status = match ($transactionStatus) {
@@ -141,7 +143,7 @@ class MidtransService
                 ->lockForUpdate()
                 ->firstOrFail();
 
-            if ($status === 'paid' && $subscription->status === 'pending') {
+            if ($status === 'paid' && in_array($subscription->status, ['pending', 'expired'], true)) {
                 $tenant = Tenant::query()->whereKey($payment->tenant_id)->lockForUpdate()->firstOrFail();
                 $current = $tenant->subscriptions()
                     ->where('status', 'active')
@@ -181,6 +183,16 @@ class MidtransService
                     'cancelled_at' => now(),
                     'ends_at' => now(),
                     'cancel_at_period_end' => false,
+                ]);
+            }
+
+            if ($previousStatus !== $status) {
+                AuditLog::query()->create([
+                    'tenant_id' => $payment->tenant_id,
+                    'event' => 'billing.payment.'.$status,
+                    'subject_type' => Payment::class,
+                    'subject_id' => (string) $payment->id,
+                    'properties' => ['order_id' => $payment->order_id, 'amount' => $payment->amount, 'currency' => $payment->currency],
                 ]);
             }
 
