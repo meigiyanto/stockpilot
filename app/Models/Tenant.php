@@ -80,4 +80,9 @@ class Tenant extends Model
     {
         return $this->hasMany(StockAdjustment::class);
     }
+
+    public function auditLogs(): HasMany
+    {
+        return $this->hasMany(AuditLog::class);
+    }
 }
