@@ -41,7 +41,7 @@ Refund notifications are not treated as completed until Midtrans includes `bank_
 
 ## Operational checks
 
-- Ensure the hourly Laravel scheduler is running.
+- Ensure the Laravel scheduler is running every minute; it executes subscription/payment expiry reconciliation every five minutes.
 - Monitor application logs for webhook signature, amount mismatch, and checkout initialization errors.
 - Reconcile payment records against the Midtrans dashboard during financial operations.
 - Do not manually mark payments as paid based on a screenshot, customer claim, or browser redirect.
@@ -51,7 +51,7 @@ Refund notifications are not treated as completed until Midtrans includes `bank_
 ## Production activation
 
 1. Complete sandbox verification in a separate environment.
-2. Obtain production Server Key and Client Key from Midtrans.
+2. Obtain production Server Key, Signature Secret Key, and Client Key from Midtrans.
 3. Set `MIDTRANS_IS_PRODUCTION=true` and production secrets in the hosting secret store.
 4. Register and verify the production notification URL.
 5. Make a controlled low-value transaction and reconcile the provider dashboard, webhook, payment record, and subscription.
