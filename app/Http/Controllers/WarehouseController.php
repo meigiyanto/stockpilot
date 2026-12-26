@@ -40,12 +40,6 @@ class WarehouseController extends Controller
                 'tenant_id' => $tenant->id,
             ]);
 
-            $warehouse->locations()->create([
-                'tenant_id' => $tenant->id,
-                'code' => 'DEFAULT',
-                'name' => 'Default storage location',
-                'status' => 'active',
-            ]);
         });
 
         return redirect()->route('workspaces.branches.warehouses.index', [$tenant->slug, $branch->id])
