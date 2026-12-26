@@ -42,7 +42,15 @@ class StockAdjustmentController extends Controller
             ->get()
             ->flatMap->warehouses
             ->values();
-        $locations = $warehouses->flatMap->locations->load('warehouse')->values();
+
+        $locations = WarehouseLocation::query()
+            ->with('warehouse')
+            ->where('tenant_id', $tenant->id)
+            ->whereIn('warehouse_id', $warehouses->pluck('id'))
+            ->where('status', 'active')
+            ->orderBy('warehouse_id')
+            ->orderBy('code')
+            ->get();
         $products = $tenant->products()->where('status', 'active')->where('track_inventory', true)->orderBy('name')->get();
 
         return view('workspaces.stock-adjustments.create', compact('tenant', 'warehouses', 'locations', 'products'));
