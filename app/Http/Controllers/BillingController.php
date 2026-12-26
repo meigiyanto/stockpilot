@@ -186,7 +186,4 @@ class BillingController extends Controller
 
         return redirect()->away($payment->checkout_url);
     }
-
-
-
 }
