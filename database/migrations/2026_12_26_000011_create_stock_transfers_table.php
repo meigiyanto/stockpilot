@@ -24,19 +24,19 @@ return new class extends Migration
             $table->unique(['tenant_id', 'id']);
             $table->unique(['tenant_id', 'transfer_number']);
             $table->index(['tenant_id', 'status', 'created_at']);
-            $table->foreign(['tenant_id', 'source_warehouse_id'])
+            $table->foreign(['tenant_id', 'source_warehouse_id'], 'st_source_warehouse_fk')
                 ->references(['tenant_id', 'id'])
                 ->on('warehouses')
                 ->restrictOnDelete();
-            $table->foreign(['tenant_id', 'source_warehouse_id', 'source_location_id'])
+            $table->foreign(['tenant_id', 'source_warehouse_id', 'source_location_id'], 'st_source_location_fk')
                 ->references(['tenant_id', 'warehouse_id', 'id'])
                 ->on('warehouse_locations')
                 ->restrictOnDelete();
-            $table->foreign(['tenant_id', 'destination_warehouse_id'])
+            $table->foreign(['tenant_id', 'destination_warehouse_id'], 'st_destination_warehouse_fk')
                 ->references(['tenant_id', 'id'])
                 ->on('warehouses')
                 ->restrictOnDelete();
-            $table->foreign(['tenant_id', 'destination_warehouse_id', 'destination_location_id'])
+            $table->foreign(['tenant_id', 'destination_warehouse_id', 'destination_location_id'], 'st_destination_location_fk')
                 ->references(['tenant_id', 'warehouse_id', 'id'])
                 ->on('warehouse_locations')
                 ->restrictOnDelete();
