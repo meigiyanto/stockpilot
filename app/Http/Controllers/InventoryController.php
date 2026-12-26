@@ -40,7 +40,7 @@ class InventoryController extends Controller
         $locations = WarehouseLocation::query()
             ->with('warehouse')
             ->where('tenant_id', $tenant->id)
-            ->whereIn('warehouse_id', $warehouses->modelKeys())
+            ->whereIn('warehouse_id', $warehouses->pluck('id'))
             ->where('status', 'active')
             ->orderBy('warehouse_id')
             ->orderBy('code')
