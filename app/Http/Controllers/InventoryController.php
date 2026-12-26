@@ -32,19 +32,16 @@ class InventoryController extends Controller
             ->withQueryString();
 
         $warehouses = $tenant->branches()
-            ->with(['warehouses' => fn ($query) => $query->where('status', 'active')->with(['branch', 'locations' => fn ($locations) => $locations->where('status', 'active')->orderBy('code')])])
+            ->with(['warehouses' => fn ($query) => $query->where('status', 'active')->with([
+                'branch',
+                'locations' => fn ($locations) => $locations->where('status', 'active')->with('warehouse')->orderBy('code'),
+            ])])
             ->get()
             ->flatMap->warehouses
             ->values();
 
-        $locations = WarehouseLocation::query()
-            ->with('warehouse')
-            ->where('tenant_id', $tenant->id)
-            ->whereIn('warehouse_id', $warehouses->modelKeys())
-            ->where('status', 'active')
-            ->orderBy('warehouse_id')
-            ->orderBy('code')
-            ->get();
+        $locations = $warehouses->flatMap->locations->values();
+
         $movements = StockMovement::query()->with(['product', 'warehouse', 'location', 'creator'])
             ->where('tenant_id', $tenant->id)->latest()->limit(10)->get();
 
