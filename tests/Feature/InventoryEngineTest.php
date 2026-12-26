@@ -26,6 +26,7 @@ class InventoryEngineTest extends TestCase
         $warehouse = Warehouse::factory()->forBranch($branch)->create();
         $product = Product::factory()->forTenant($tenant)->create(['track_inventory' => true]);
         $actor = User::factory()->create();
+        $tenant->users()->attach($actor, ['role' => 'owner']);
 
         return compact('tenant', 'warehouse', 'product', 'actor');
     }
@@ -33,12 +34,11 @@ class InventoryEngineTest extends TestCase
     public function test_a_workspace_owner_can_view_inventory_and_record_a_stock_adjustment(): void
     {
         ['tenant' => $tenant, 'warehouse' => $warehouse, 'product' => $product, 'actor' => $actor] = $this->inventoryContext();
-        $tenant->users()->attach($actor, ['role' => 'owner']);
-
         $this->actingAs($actor)->get(route('workspaces.inventory.index', $tenant->slug))->assertOk();
         $response = $this->actingAs($actor)->post(route('workspaces.inventory.adjust', $tenant->slug), [
             'product_id' => $product->id,
             'warehouse_id' => $warehouse->id,
+            'location_id' => $warehouse->locations()->where('code', 'DEFAULT')->value('id'),
             'direction' => 'in',
             'quantity' => 8,
             'unit_cost' => 12500,
