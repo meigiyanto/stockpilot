@@ -43,6 +43,13 @@ final class DecimalMath
         return $whole.($decimalPlaces > 0 ? ','.$fraction : '');
     }
 
+    public static function formatLocalizedTrimmed(string|int|float $value, int $decimalPlaces, string|int $maxWhole): string
+    {
+        $formatted = self::formatLocalized($value, $decimalPlaces, $maxWhole);
+
+        return str_contains($formatted, ',') ? rtrim(rtrim($formatted, '0'), ',') : $formatted;
+    }
+
     public static function formatLocalizedSigned(string|int|float $value, int $decimalPlaces, string|int $maxWhole): string
     {
         $value = (string) $value;
