@@ -37,7 +37,14 @@ class InventoryController extends Controller
             ->flatMap->warehouses
             ->values();
 
-        $locations = $warehouses->flatMap->locations->load('warehouse')->values();
+        $locations = WarehouseLocation::query()
+            ->with('warehouse')
+            ->where('tenant_id', $tenant->id)
+            ->whereIn('warehouse_id', $warehouses->modelKeys())
+            ->where('status', 'active')
+            ->orderBy('warehouse_id')
+            ->orderBy('code')
+            ->get();
         $movements = StockMovement::query()->with(['product', 'warehouse', 'location', 'creator'])
             ->where('tenant_id', $tenant->id)->latest()->limit(10)->get();
 
