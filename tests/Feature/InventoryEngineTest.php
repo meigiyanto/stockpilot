@@ -19,14 +19,14 @@ class InventoryEngineTest extends TestCase
 {
     use LazilyRefreshDatabase;
 
-    private function inventoryContext(): array
+    private function inventoryContext(string $role = 'owner'): array
     {
         $tenant = Tenant::factory()->create();
         $branch = Branch::factory()->for($tenant)->create();
         $warehouse = Warehouse::factory()->forBranch($branch)->create();
         $product = Product::factory()->forTenant($tenant)->create(['track_inventory' => true]);
         $actor = User::factory()->create();
-        $tenant->users()->attach($actor, ['role' => 'owner']);
+        $tenant->users()->attach($actor, ['role' => $role]);
 
         return compact('tenant', 'warehouse', 'product', 'actor');
     }
@@ -52,8 +52,7 @@ class InventoryEngineTest extends TestCase
 
     public function test_a_regular_workspace_member_cannot_access_inventory_adjustments(): void
     {
-        ['tenant' => $tenant, 'actor' => $actor] = $this->inventoryContext();
-        $tenant->users()->attach($actor, ['role' => 'member']);
+        ['tenant' => $tenant, 'actor' => $actor] = $this->inventoryContext('member');
 
         $this->actingAs($actor)->get(route('workspaces.inventory.index', $tenant->slug))->assertForbidden();
     }
