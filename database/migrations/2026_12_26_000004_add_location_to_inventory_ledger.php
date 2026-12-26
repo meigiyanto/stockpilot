@@ -9,20 +9,26 @@ return new class extends Migration
 {
     public function up(): void
     {
-        Schema::table('warehouse_locations', function (Blueprint $table) {
-            $table->unique(
-                ['tenant_id', 'warehouse_id', 'id'],
-                'warehouse_locations_tenant_warehouse_id_unique'
-            );
-        });
+        if (! Schema::hasIndex('warehouse_locations', 'warehouse_locations_tenant_warehouse_id_unique')) {
+            Schema::table('warehouse_locations', function (Blueprint $table) {
+                $table->unique(
+                    ['tenant_id', 'warehouse_id', 'id'],
+                    'warehouse_locations_tenant_warehouse_id_unique'
+                );
+            });
+        }
 
-        Schema::table('inventory_stocks', function (Blueprint $table) {
-            $table->unsignedBigInteger('location_id')->nullable()->after('warehouse_id');
-        });
+        if (! Schema::hasColumn('inventory_stocks', 'location_id')) {
+            Schema::table('inventory_stocks', function (Blueprint $table) {
+                $table->unsignedBigInteger('location_id')->nullable()->after('warehouse_id');
+            });
+        }
 
-        Schema::table('stock_movements', function (Blueprint $table) {
-            $table->unsignedBigInteger('location_id')->nullable()->after('warehouse_id');
-        });
+        if (! Schema::hasColumn('stock_movements', 'location_id')) {
+            Schema::table('stock_movements', function (Blueprint $table) {
+                $table->unsignedBigInteger('location_id')->nullable()->after('warehouse_id');
+            });
+        }
 
         DB::table('warehouses')
             ->select(['id', 'tenant_id'])
@@ -63,15 +69,39 @@ return new class extends Migration
 
         Schema::table('inventory_stocks', function (Blueprint $table) {
             $table->unsignedBigInteger('location_id')->nullable(false)->change();
-            $table->dropUnique('inventory_stocks_product_warehouse_unique');
-            $table->unique(
-                ['tenant_id', 'product_id', 'warehouse_id', 'location_id'],
-                'inventory_stocks_product_warehouse_location_unique'
-            );
-            $table->index(
-                ['tenant_id', 'warehouse_id', 'location_id'],
-                'inventory_stocks_location_reference_index'
-            );
+        });
+
+        if (! Schema::hasIndex('inventory_stocks', 'inventory_stocks_tenant_product_index')) {
+            Schema::table('inventory_stocks', function (Blueprint $table) {
+                $table->index(['tenant_id', 'product_id'], 'inventory_stocks_tenant_product_index');
+            });
+        }
+
+        if (Schema::hasIndex('inventory_stocks', 'inventory_stocks_product_warehouse_unique')) {
+            Schema::table('inventory_stocks', function (Blueprint $table) {
+                $table->dropUnique('inventory_stocks_product_warehouse_unique');
+            });
+        }
+
+        if (! Schema::hasIndex('inventory_stocks', 'inventory_stocks_product_warehouse_location_unique')) {
+            Schema::table('inventory_stocks', function (Blueprint $table) {
+                $table->unique(
+                    ['tenant_id', 'product_id', 'warehouse_id', 'location_id'],
+                    'inventory_stocks_product_warehouse_location_unique'
+                );
+            });
+        }
+
+        if (! Schema::hasIndex('inventory_stocks', 'inventory_stocks_location_reference_index')) {
+            Schema::table('inventory_stocks', function (Blueprint $table) {
+                $table->index(
+                    ['tenant_id', 'warehouse_id', 'location_id'],
+                    'inventory_stocks_location_reference_index'
+                );
+            });
+        }
+
+        Schema::table('inventory_stocks', function (Blueprint $table) {
             $table->foreign(['tenant_id', 'warehouse_id', 'location_id'])
                 ->references(['tenant_id', 'warehouse_id', 'id'])
                 ->on('warehouse_locations')
@@ -80,14 +110,27 @@ return new class extends Migration
 
         Schema::table('stock_movements', function (Blueprint $table) {
             $table->unsignedBigInteger('location_id')->nullable(false)->change();
-            $table->index(
-                ['tenant_id', 'product_id', 'warehouse_id', 'location_id', 'created_at'],
-                'stock_movements_location_history_index'
-            );
-            $table->index(
-                ['tenant_id', 'warehouse_id', 'location_id'],
-                'stock_movements_location_reference_index'
-            );
+        });
+
+        if (! Schema::hasIndex('stock_movements', 'stock_movements_location_history_index')) {
+            Schema::table('stock_movements', function (Blueprint $table) {
+                $table->index(
+                    ['tenant_id', 'product_id', 'warehouse_id', 'location_id', 'created_at'],
+                    'stock_movements_location_history_index'
+                );
+            });
+        }
+
+        if (! Schema::hasIndex('stock_movements', 'stock_movements_location_reference_index')) {
+            Schema::table('stock_movements', function (Blueprint $table) {
+                $table->index(
+                    ['tenant_id', 'warehouse_id', 'location_id'],
+                    'stock_movements_location_reference_index'
+                );
+            });
+        }
+
+        Schema::table('stock_movements', function (Blueprint $table) {
             $table->foreign(['tenant_id', 'warehouse_id', 'location_id'])
                 ->references(['tenant_id', 'warehouse_id', 'id'])
                 ->on('warehouse_locations')
@@ -108,6 +151,7 @@ return new class extends Migration
             $table->dropForeign(['tenant_id', 'warehouse_id', 'location_id']);
             $table->dropUnique('inventory_stocks_product_warehouse_location_unique');
             $table->dropIndex('inventory_stocks_location_reference_index');
+            $table->dropIndex('inventory_stocks_tenant_product_index');
             $table->dropColumn('location_id');
             $table->unique(
                 ['tenant_id', 'product_id', 'warehouse_id'],
