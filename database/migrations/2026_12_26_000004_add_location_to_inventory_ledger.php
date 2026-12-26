@@ -9,7 +9,7 @@ return new class extends Migration
 {
     public function up(): void
     {
-        if (! Schema::hasIndex('warehouse_locations', ['tenant_id', 'warehouse_id', 'id'], 'unique')) {
+        if (! Schema::hasIndex('warehouse_locations', 'warehouse_locations_tenant_warehouse_id_unique')) {
             Schema::table('warehouse_locations', function (Blueprint $table) {
                 $table->unique(
                     ['tenant_id', 'warehouse_id', 'id'],
@@ -71,19 +71,19 @@ return new class extends Migration
             $table->unsignedBigInteger('location_id')->nullable(false)->change();
         });
 
-        if (! Schema::hasIndex('inventory_stocks', ['tenant_id', 'product_id'], 'index')) {
+        if (! Schema::hasIndex('inventory_stocks', 'inventory_stocks_tenant_product_index')) {
             Schema::table('inventory_stocks', function (Blueprint $table) {
                 $table->index(['tenant_id', 'product_id'], 'inventory_stocks_tenant_product_index');
             });
         }
 
-        if (Schema::hasIndex('inventory_stocks', ['tenant_id', 'product_id', 'warehouse_id'], 'unique')) {
+        if (Schema::hasIndex('inventory_stocks', 'inventory_stocks_product_warehouse_unique')) {
             Schema::table('inventory_stocks', function (Blueprint $table) {
                 $table->dropUnique('inventory_stocks_product_warehouse_unique');
             });
         }
 
-        if (! Schema::hasIndex('inventory_stocks', ['tenant_id', 'product_id', 'warehouse_id', 'location_id'], 'unique')) {
+        if (! Schema::hasIndex('inventory_stocks', 'inventory_stocks_product_warehouse_location_unique')) {
             Schema::table('inventory_stocks', function (Blueprint $table) {
                 $table->unique(
                     ['tenant_id', 'product_id', 'warehouse_id', 'location_id'],
@@ -92,7 +92,7 @@ return new class extends Migration
             });
         }
 
-        if (! Schema::hasIndex('inventory_stocks', ['tenant_id', 'warehouse_id', 'location_id'], 'index')) {
+        if (! Schema::hasIndex('inventory_stocks', 'inventory_stocks_location_reference_index')) {
             Schema::table('inventory_stocks', function (Blueprint $table) {
                 $table->index(
                     ['tenant_id', 'warehouse_id', 'location_id'],
@@ -112,7 +112,7 @@ return new class extends Migration
             $table->unsignedBigInteger('location_id')->nullable(false)->change();
         });
 
-        if (! Schema::hasIndex('stock_movements', ['tenant_id', 'product_id', 'warehouse_id', 'location_id', 'created_at'], 'index')) {
+        if (! Schema::hasIndex('stock_movements', 'stock_movements_location_history_index')) {
             Schema::table('stock_movements', function (Blueprint $table) {
                 $table->index(
                     ['tenant_id', 'product_id', 'warehouse_id', 'location_id', 'created_at'],
@@ -121,7 +121,7 @@ return new class extends Migration
             });
         }
 
-        if (! Schema::hasIndex('stock_movements', ['tenant_id', 'warehouse_id', 'location_id'], 'index')) {
+        if (! Schema::hasIndex('stock_movements', 'stock_movements_location_reference_index')) {
             Schema::table('stock_movements', function (Blueprint $table) {
                 $table->index(
                     ['tenant_id', 'warehouse_id', 'location_id'],
