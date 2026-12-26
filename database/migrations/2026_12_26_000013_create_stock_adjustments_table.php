@@ -22,11 +22,11 @@ return new class extends Migration
             $table->unique(['tenant_id', 'id']);
             $table->unique(['tenant_id', 'adjustment_number']);
             $table->index(['tenant_id', 'status', 'created_at']);
-            $table->foreign(['tenant_id', 'warehouse_id'])
+            $table->foreign(['tenant_id', 'warehouse_id'], 'sa_warehouse_fk')
                 ->references(['tenant_id', 'id'])
                 ->on('warehouses')
                 ->restrictOnDelete();
-            $table->foreign(['tenant_id', 'warehouse_id', 'location_id'])
+            $table->foreign(['tenant_id', 'warehouse_id', 'location_id'], 'sa_location_fk')
                 ->references(['tenant_id', 'warehouse_id', 'id'])
                 ->on('warehouse_locations')
                 ->restrictOnDelete();
