@@ -10,12 +10,15 @@ use App\Models\Tenant;
 use App\Models\Warehouse;
 use App\Models\WarehouseLocation;
 use App\Services\InventoryService;
+use App\Support\DecimalMath;
+use Brick\Math\BigInteger;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
+use OverflowException;
 
 class SalesOrderController extends Controller
 {
@@ -56,37 +59,51 @@ class SalesOrderController extends Controller
             'customer_id' => ['required', 'integer', Rule::exists('customers', 'id')->where('tenant_id', $tenant->id)->where('status', 'active')],
             'warehouse_id' => ['required', 'integer', Rule::exists('warehouses', 'id')->where('tenant_id', $tenant->id)->where('status', 'active')],
             'location_id' => ['required', 'integer', Rule::exists('warehouse_locations', 'id')->where('tenant_id', $tenant->id)->where('warehouse_id', $request->integer('warehouse_id'))->where('status', 'active')],
-            'tax_amount' => ['nullable', 'numeric', 'min:0', 'max:9999999999999.99'],
-            'discount_amount' => ['nullable', 'numeric', 'min:0', 'max:9999999999999.99'],
+            'tax_amount' => ['nullable', 'numeric', 'decimal:0,2', 'min:0', 'max:9999999999999.99'],
+            'discount_amount' => ['nullable', 'numeric', 'decimal:0,2', 'min:0', 'max:9999999999999.99'],
             'notes' => ['nullable', 'string', 'max:4000'],
             'items' => ['required', 'array', 'min:1', 'max:100'],
             'items.*.product_id' => ['required', 'integer', Rule::exists('products', 'id')->where('tenant_id', $tenant->id)->where('status', 'active')->where('track_inventory', true)],
-            'items.*.quantity' => ['required', 'numeric', 'gt:0', 'max:999999999999.9999'],
-            'items.*.unit_price' => ['required', 'numeric', 'min:0', 'max:9999999999999.99'],
+            'items.*.quantity' => ['required', 'numeric', 'decimal:0,4', 'gt:0', 'max:999999999999.9999'],
+            'items.*.unit_price' => ['required', 'numeric', 'decimal:0,2', 'min:0', 'max:9999999999999.99'],
         ]);
 
         $lineItems = [];
-        $subtotalCents = 0;
+        $subtotalCents = BigInteger::of(0);
 
-        foreach ($data['items'] as $item) {
-            $lineTotalCents = (int) round((float) $item['quantity'] * (float) $item['unit_price'] * 100);
-            $subtotalCents += $lineTotalCents;
-            $lineItems[] = [
-                'product_id' => (int) $item['product_id'],
-                'quantity' => number_format((float) $item['quantity'], 4, '.', ''),
-                'unit_price' => number_format((float) $item['unit_price'], 2, '.', ''),
-                'line_total' => number_format($lineTotalCents / 100, 2, '.', ''),
-            ];
+        try {
+            foreach ($data['items'] as $item) {
+                $lineTotalCents = DecimalMath::lineTotalMinor($item['quantity'], $item['unit_price']);
+                $subtotalCents = DecimalMath::addMoney($subtotalCents, $lineTotalCents);
+                $lineItems[] = [
+                    'product_id' => (int) $item['product_id'],
+                    'quantity' => DecimalMath::format(DecimalMath::toScaledUnits($item['quantity'], 4, '999999999999'), 4),
+                    'unit_price' => DecimalMath::format(DecimalMath::toScaledUnits($item['unit_price'], 2, '9999999999999'), 2),
+                    'line_total' => DecimalMath::format($lineTotalCents, 2),
+                ];
+            }
+
+            $taxCents = DecimalMath::toScaledUnits($data['tax_amount'] ?? '0', 2, '9999999999999');
+            $discountCents = DecimalMath::toScaledUnits($data['discount_amount'] ?? '0', 2, '9999999999999');
+            $grossCents = DecimalMath::addMoney($subtotalCents, $taxCents);
+
+            if ($discountCents->compareTo($grossCents) > 0) {
+                return back()->withInput()->withErrors(['discount_amount' => 'Discount cannot exceed the order subtotal plus tax.']);
+            }
+
+            $totalCents = $grossCents->minus($discountCents);
+        } catch (OverflowException) {
+            return back()->withInput()->withErrors(['items' => 'The order amount exceeds the supported monetary limit. Reduce the quantities or prices.']);
         }
 
-        $taxCents = (int) round((float) ($data['tax_amount'] ?? 0) * 100);
-        $discountCents = (int) round((float) ($data['discount_amount'] ?? 0) * 100);
+        $order = DB::transaction(function () use ($data, $lineItems, $subtotalCents, $taxCents, $discountCents, $totalCents, $tenant, $request): SalesOrder {
+            $warehouse = Warehouse::query()->where('tenant_id', $tenant->id)->whereKey($data['warehouse_id'])->lockForUpdate()->firstOrFail();
+            abort_unless($warehouse->status === 'active', 422, 'The fulfilment warehouse is inactive.');
+            $location = WarehouseLocation::query()->where('tenant_id', $tenant->id)->where('warehouse_id', $warehouse->id)->whereKey($data['location_id'])->lockForUpdate()->firstOrFail();
+            abort_unless($location->status === 'active', 422, 'The fulfilment location is inactive.');
+            $customer = Customer::query()->where('tenant_id', $tenant->id)->whereKey($data['customer_id'])->lockForUpdate()->firstOrFail();
+            abort_unless($customer->status === 'active', 422, 'The customer is inactive.');
 
-        if ($discountCents > $subtotalCents + $taxCents) {
-            return back()->withInput()->withErrors(['discount_amount' => 'Discount cannot exceed the order subtotal plus tax.']);
-        }
-
-        $order = DB::transaction(function () use ($data, $lineItems, $subtotalCents, $taxCents, $discountCents, $tenant, $request): SalesOrder {
             $order = $tenant->salesOrders()->create([
                 'customer_id' => $data['customer_id'],
                 'warehouse_id' => $data['warehouse_id'],
@@ -94,10 +111,10 @@ class SalesOrderController extends Controller
                 'created_by' => $request->user()->id,
                 'order_number' => 'SO-TMP-'.Str::upper((string) Str::ulid()),
                 'status' => 'draft',
-                'subtotal' => number_format($subtotalCents / 100, 2, '.', ''),
-                'tax_amount' => number_format($taxCents / 100, 2, '.', ''),
-                'discount_amount' => number_format($discountCents / 100, 2, '.', ''),
-                'total_amount' => number_format(($subtotalCents + $taxCents - $discountCents) / 100, 2, '.', ''),
+                'subtotal' => DecimalMath::format($subtotalCents, 2),
+                'tax_amount' => DecimalMath::format($taxCents, 2),
+                'discount_amount' => DecimalMath::format($discountCents, 2),
+                'total_amount' => DecimalMath::format($totalCents, 2),
                 'notes' => $data['notes'] ?? null,
             ]);
 
@@ -168,7 +185,7 @@ class SalesOrderController extends Controller
                     $tenant,
                     $item->product,
                     $warehouse,
-                    (float) $item->quantity,
+                    (string) $item->quantity,
                     $request->user(),
                     'sale',
                     $order->order_number,

@@ -8,10 +8,13 @@ use App\Http\Controllers\Auth\NewPasswordController;
 use App\Http\Controllers\Auth\PasswordResetLinkController;
 use App\Http\Controllers\Auth\RegisteredUserController;
 use App\Http\Controllers\Auth\VerifyEmailController;
+use App\Http\Controllers\BillingController;
 use App\Http\Controllers\BranchController;
 use App\Http\Controllers\CategoryController;
 use App\Http\Controllers\CustomerController;
 use App\Http\Controllers\InventoryController;
+use App\Http\Controllers\MidtransWebhookController;
+use App\Http\Controllers\Platform\SubscriptionPlanController;
 use App\Http\Controllers\ProductController;
 use App\Http\Controllers\PurchaseOrderController;
 use App\Http\Controllers\ReportController;
@@ -31,7 +34,12 @@ Route::bind('tenant', function (string $value): Tenant {
     return Tenant::query()->where('slug', $value)->firstOrFail();
 });
 
+Route::middleware(['auth', 'verified', 'platform.admin'])->prefix('platform')->name('platform.')->group(function (): void {
+    Route::resource('plans', SubscriptionPlanController::class)->except(['show'])->scoped();
+});
+
 Route::view('/', 'dashboard')->name('dashboard');
+Route::post('/webhooks/midtrans', MidtransWebhookController::class)->name('webhooks.midtrans');
 
 Route::middleware('guest')->group(function (): void {
     Route::get('/login', [AuthenticatedSessionController::class, 'create'])->name('login');
@@ -64,16 +72,20 @@ Route::middleware(['auth', 'verified'])->group(function (): void {
         ->name('workspaces.show');
 
     Route::middleware(['tenant.member', 'audit.tenant'])->prefix('workspaces/{tenant:slug}')->name('workspaces.')->group(function (): void {
-        Route::get('/members', [TenantMemberController::class, 'index'])->name('members.index');
-        Route::post('/members', [TenantMemberController::class, 'store'])->name('members.store');
-        Route::patch('/members/{user}', [TenantMemberController::class, 'update'])->name('members.update');
-        Route::delete('/members/{user}', [TenantMemberController::class, 'destroy'])->name('members.destroy');
+        Route::middleware(['tenant.owner', 'subscription.active'])->group(function (): void {
+            Route::get('/members', [TenantMemberController::class, 'index'])->name('members.index');
+            Route::post('/members', [TenantMemberController::class, 'store'])->name('members.store');
+            Route::patch('/members/{user}', [TenantMemberController::class, 'update'])->name('members.update');
+            Route::delete('/members/{user}', [TenantMemberController::class, 'destroy'])->name('members.destroy');
+        });
 
-        Route::middleware('tenant.owner')->group(function (): void {
+        Route::middleware(['tenant.owner', 'subscription.active'])->group(function (): void {
             Route::get('/inventory', [InventoryController::class, 'index'])->name('inventory.index');
             Route::post('/inventory/adjust', [InventoryController::class, 'adjust'])->name('inventory.adjust');
             Route::get('/audit-logs', [AuditLogController::class, 'index'])->name('audit-logs.index');
             Route::get('/reports', [ReportController::class, 'index'])->name('reports.index');
+            Route::get('/billing', [BillingController::class, 'index'])->name('billing.index');
+            Route::post('/billing/subscribe', [BillingController::class, 'subscribe'])->name('billing.subscribe');
             Route::resource('branches', BranchController::class)->except(['show'])->scoped();
             Route::resource('branches.warehouses', WarehouseController::class)->except(['show'])->scoped();
             Route::resource('branches.warehouses.locations', WarehouseLocationController::class)->except(['show'])->scoped();

@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\AuditLog;
+use App\Models\SubscriptionPlan;
 use App\Models\Tenant;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\RedirectResponse;
@@ -46,20 +47,37 @@ class WorkspaceController extends Controller
             ]);
 
             $tenant->users()->attach($request->user(), ['role' => 'owner']);
+            $freePlan = SubscriptionPlan::query()->firstOrCreate(
+                ['slug' => 'free'],
+                [
+                    'name' => 'Free', 'description' => 'A starter workspace for small teams.', 'currency' => 'IDR', 'monthly_price' => 0,
+                    'yearly_price' => 0, 'max_users' => 2, 'max_products' => 25,
+                    'max_warehouses' => 1, 'features' => ['Product catalog', 'Inventory ledger', 'Basic reports'],
+                    'is_active' => true, 'sort_order' => 0,
+                ],
+            );
+            $freePlan = SubscriptionPlan::query()->whereKey($freePlan->id)->lockForUpdate()->firstOrFail();
+            abort_unless($freePlan->is_active, 503, 'The free subscription plan is currently unavailable.');
+            $tenant->subscriptions()->create([
+                'subscription_plan_id' => $freePlan->id,
+                'status' => 'active',
+                'billing_cycle' => 'monthly',
+                'starts_at' => now(),
+            ]);
+
+            AuditLog::query()->create([
+                'tenant_id' => $tenant->id,
+                'user_id' => $request->user()->id,
+                'event' => 'workspaces.store',
+                'subject_type' => Tenant::class,
+                'subject_id' => (string) $tenant->id,
+                'properties' => ['status_code' => 302],
+                'ip_address' => $request->ip(),
+                'user_agent' => substr((string) $request->userAgent(), 0, 512),
+            ]);
 
             return $tenant;
         });
-
-        AuditLog::query()->create([
-            'tenant_id' => $tenant->id,
-            'user_id' => $request->user()->id,
-            'event' => 'workspaces.store',
-            'subject_type' => Tenant::class,
-            'subject_id' => (string) $tenant->id,
-            'properties' => ['status_code' => 201],
-            'ip_address' => $request->ip(),
-            'user_agent' => substr((string) $request->userAgent(), 0, 512),
-        ]);
 
         return redirect()->route('workspaces.show', $tenant->slug)
             ->with('status', 'Workspace created successfully.');

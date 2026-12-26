@@ -9,6 +9,7 @@ use App\Models\WarehouseLocation;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
 
 class WarehouseLocationController extends Controller
@@ -30,10 +31,16 @@ class WarehouseLocationController extends Controller
 
     public function store(Request $request, Tenant $tenant, Branch $branch, Warehouse $warehouse): RedirectResponse
     {
-        $warehouse->locations()->create([
-            ...$this->validatedData($request, $tenant, $warehouse),
-            'tenant_id' => $tenant->id,
-        ]);
+        $data = $this->validatedData($request, $tenant, $warehouse);
+
+        DB::transaction(function () use ($tenant, $warehouse, $data): void {
+            $lockedWarehouse = Warehouse::query()->where('tenant_id', $tenant->id)->whereKey($warehouse->id)->lockForUpdate()->firstOrFail();
+            abort_unless($lockedWarehouse->status === 'active', 422, 'Storage locations can only be added to an active warehouse.');
+            $lockedWarehouse->locations()->create([
+                ...$data,
+                'tenant_id' => $tenant->id,
+            ]);
+        });
 
         return redirect()->route('workspaces.branches.warehouses.locations.index', [$tenant->slug, $branch->id, $warehouse->id])
             ->with('status', 'Warehouse location created successfully.');
@@ -48,12 +55,30 @@ class WarehouseLocationController extends Controller
     {
         $data = $this->validatedData($request, $tenant, $warehouse, $location);
 
-        if ($location->code === 'DEFAULT') {
-            $data['code'] = 'DEFAULT';
-            $data['status'] = 'active';
-        }
+        DB::transaction(function () use ($tenant, $warehouse, $location, $data): void {
+            Warehouse::query()->where('tenant_id', $tenant->id)->whereKey($warehouse->id)->lockForUpdate()->firstOrFail();
+            $lockedLocation = WarehouseLocation::query()->where('tenant_id', $tenant->id)->where('warehouse_id', $warehouse->id)->whereKey($location->id)->lockForUpdate()->firstOrFail();
 
-        $location->update($data);
+            if ($lockedLocation->code === 'DEFAULT') {
+                $data['code'] = 'DEFAULT';
+                $data['status'] = 'active';
+            }
+
+            if ($data['status'] === 'inactive') {
+                abort_if(
+                    $lockedLocation->stocks()->where('quantity', '>', 0)->exists()
+                    || $lockedLocation->purchaseOrders()->whereIn('status', ['draft', 'ordered', 'partially_received'])->exists()
+                    || $lockedLocation->salesOrders()->whereIn('status', ['draft', 'confirmed'])->exists()
+                    || $lockedLocation->sourceTransfers()->where('status', 'draft')->exists()
+                    || $lockedLocation->destinationTransfers()->where('status', 'draft')->exists()
+                    || $lockedLocation->stockAdjustments()->where('status', 'draft')->exists(),
+                    422,
+                    'Move all stock and complete or cancel open operations before deactivating this location.',
+                );
+            }
+
+            $lockedLocation->update($data);
+        });
 
         return redirect()->route('workspaces.branches.warehouses.locations.index', [$tenant->slug, $branch->id, $warehouse->id])
             ->with('status', 'Warehouse location updated successfully.');
@@ -61,10 +86,13 @@ class WarehouseLocationController extends Controller
 
     public function destroy(Tenant $tenant, Branch $branch, Warehouse $warehouse, WarehouseLocation $location): RedirectResponse
     {
-        abort_if($location->code === 'DEFAULT', 422, 'The default storage location cannot be deleted.');
-        abort_if($location->stocks()->exists() || $location->movements()->exists() || $location->purchaseOrders()->exists() || $location->salesOrders()->exists() || $location->sourceTransfers()->exists() || $location->destinationTransfers()->exists() || $location->stockAdjustments()->exists(), 422, 'This location has inventory history and cannot be deleted. Set it to inactive instead.');
-
-        $location->delete();
+        DB::transaction(function () use ($tenant, $warehouse, $location): void {
+            Warehouse::query()->where('tenant_id', $tenant->id)->whereKey($warehouse->id)->lockForUpdate()->firstOrFail();
+            $lockedLocation = WarehouseLocation::query()->where('tenant_id', $tenant->id)->where('warehouse_id', $warehouse->id)->whereKey($location->id)->lockForUpdate()->firstOrFail();
+            abort_if($lockedLocation->code === 'DEFAULT', 422, 'The default storage location cannot be deleted.');
+            abort_if($lockedLocation->stocks()->exists() || $lockedLocation->movements()->exists() || $lockedLocation->purchaseOrders()->exists() || $lockedLocation->salesOrders()->exists() || $lockedLocation->sourceTransfers()->exists() || $lockedLocation->destinationTransfers()->exists() || $lockedLocation->stockAdjustments()->exists(), 422, 'This location has inventory history and cannot be deleted. Set it to inactive instead.');
+            $lockedLocation->delete();
+        });
 
         return redirect()->route('workspaces.branches.warehouses.locations.index', [$tenant->slug, $branch->id, $warehouse->id])
             ->with('status', 'Warehouse location deleted successfully.');

@@ -66,8 +66,8 @@ class InventoryController extends Controller
                     ->where('status', 'active'),
             ],
             'direction' => ['required', Rule::in(['in', 'out'])],
-            'quantity' => ['required', 'numeric', 'gt:0', 'max:999999999999.9999'],
-            'unit_cost' => ['nullable', 'numeric', 'gte:0', 'required_if:direction,in'],
+            'quantity' => ['required', 'numeric', 'decimal:0,4', 'gt:0', 'max:999999999999.9999'],
+            'unit_cost' => ['nullable', 'numeric', 'decimal:0,2', 'gte:0', 'required_if:direction,in'],
             'reference' => ['nullable', 'string', 'max:100'],
             'notes' => ['nullable', 'string', 'max:2000'],
         ]);
@@ -77,9 +77,9 @@ class InventoryController extends Controller
         $location = WarehouseLocation::query()->where('tenant_id', $tenant->id)->findOrFail($data['location_id']);
 
         if ($data['direction'] === 'in') {
-            $inventory->receive($tenant, $product, $warehouse, (float) $data['quantity'], $request->user(), 'adjustment', (float) $data['unit_cost'], $data['reference'] ?? null, $data['notes'] ?? null, $location);
+            $inventory->receive($tenant, $product, $warehouse, $data['quantity'], $request->user(), 'adjustment', $data['unit_cost'], $data['reference'] ?? null, $data['notes'] ?? null, $location);
         } else {
-            $inventory->issue($tenant, $product, $warehouse, (float) $data['quantity'], $request->user(), 'adjustment', $data['reference'] ?? null, $data['notes'] ?? null, $location);
+            $inventory->issue($tenant, $product, $warehouse, $data['quantity'], $request->user(), 'adjustment', $data['reference'] ?? null, $data['notes'] ?? null, $location);
         }
 
         return redirect()->route('workspaces.inventory.index', $tenant->slug)->with('status', 'Stock adjustment recorded successfully.');

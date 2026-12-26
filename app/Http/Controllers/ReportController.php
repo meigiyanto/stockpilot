@@ -7,6 +7,7 @@ use App\Models\Tenant;
 use Illuminate\Contracts\View\View;
 use Illuminate\Database\Query\JoinClause;
 use Illuminate\Http\Request;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 
 class ReportController extends Controller
@@ -19,6 +20,9 @@ class ReportController extends Controller
             'warehouse_id' => ['nullable', 'integer'],
             'direction' => ['nullable', 'in:in,out'],
         ]);
+
+        $dateFrom = isset($filters['date_from']) ? Carbon::parse($filters['date_from'], config('app.business_timezone'))->startOfDay()->utc() : null;
+        $dateTo = isset($filters['date_to']) ? Carbon::parse($filters['date_to'], config('app.business_timezone'))->endOfDay()->utc() : null;
 
         $inventoryRows = DB::table('inventory_stocks')
             ->join('products', function (JoinClause $join): void {
@@ -52,8 +56,8 @@ class ReportController extends Controller
         $movements = StockMovement::query()
             ->with(['product', 'warehouse', 'location', 'creator'])
             ->where('tenant_id', $tenant->id)
-            ->when($filters['date_from'] ?? null, fn ($query, $date) => $query->whereDate('created_at', '>=', $date))
-            ->when($filters['date_to'] ?? null, fn ($query, $date) => $query->whereDate('created_at', '<=', $date))
+            ->when($dateFrom, fn ($query, $date) => $query->where('created_at', '>=', $date))
+            ->when($dateTo, fn ($query, $date) => $query->where('created_at', '<=', $date))
             ->when($filters['warehouse_id'] ?? null, fn ($query, $warehouseId) => $query->where('warehouse_id', $warehouseId))
             ->when($filters['direction'] ?? null, fn ($query, $direction) => $query->where('direction', $direction))
             ->latest()
@@ -63,8 +67,8 @@ class ReportController extends Controller
         $salesOrders = $tenant->salesOrders()
             ->with('customer')
             ->where('status', 'fulfilled')
-            ->when($filters['date_from'] ?? null, fn ($query, $date) => $query->whereDate('fulfilled_at', '>=', $date))
-            ->when($filters['date_to'] ?? null, fn ($query, $date) => $query->whereDate('fulfilled_at', '<=', $date))
+            ->when($dateFrom, fn ($query, $date) => $query->where('fulfilled_at', '>=', $date))
+            ->when($dateTo, fn ($query, $date) => $query->where('fulfilled_at', '<=', $date))
             ->latest('fulfilled_at')
             ->paginate(10, ['*'], 'sales_page')
             ->withQueryString();
@@ -72,8 +76,8 @@ class ReportController extends Controller
         $purchaseOrders = $tenant->purchaseOrders()
             ->with(['supplier', 'items'])
             ->whereIn('status', ['partially_received', 'received'])
-            ->when($filters['date_from'] ?? null, fn ($query, $date) => $query->whereDate('created_at', '>=', $date))
-            ->when($filters['date_to'] ?? null, fn ($query, $date) => $query->whereDate('created_at', '<=', $date))
+            ->when($dateFrom, fn ($query, $date) => $query->where('created_at', '>=', $date))
+            ->when($dateTo, fn ($query, $date) => $query->where('created_at', '<=', $date))
             ->latest()
             ->paginate(10, ['*'], 'purchase_page')
             ->withQueryString();
@@ -88,8 +92,8 @@ class ReportController extends Controller
 
         $salesRevenue = $tenant->salesOrders()
             ->where('status', 'fulfilled')
-            ->when($filters['date_from'] ?? null, fn ($query, $date) => $query->whereDate('fulfilled_at', '>=', $date))
-            ->when($filters['date_to'] ?? null, fn ($query, $date) => $query->whereDate('fulfilled_at', '<=', $date))
+            ->when($dateFrom, fn ($query, $date) => $query->where('fulfilled_at', '>=', $date))
+            ->when($dateTo, fn ($query, $date) => $query->where('fulfilled_at', '<=', $date))
             ->sum('total_amount');
 
         $receivedPurchaseValue = DB::table('purchase_order_items')
@@ -99,8 +103,8 @@ class ReportController extends Controller
             })
             ->where('purchase_order_items.tenant_id', $tenant->id)
             ->whereIn('purchase_orders.status', ['partially_received', 'received'])
-            ->when($filters['date_from'] ?? null, fn ($query, $date) => $query->whereDate('purchase_orders.created_at', '>=', $date))
-            ->when($filters['date_to'] ?? null, fn ($query, $date) => $query->whereDate('purchase_orders.created_at', '<=', $date))
+            ->when($dateFrom, fn ($query, $date) => $query->where('purchase_orders.created_at', '>=', $date))
+            ->when($dateTo, fn ($query, $date) => $query->where('purchase_orders.created_at', '<=', $date))
             ->sum(DB::raw('purchase_order_items.received_quantity * purchase_order_items.unit_cost'));
 
         $warehouses = $tenant->branches()

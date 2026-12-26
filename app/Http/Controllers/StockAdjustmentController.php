@@ -9,6 +9,7 @@ use App\Models\Tenant;
 use App\Models\Warehouse;
 use App\Models\WarehouseLocation;
 use App\Services\InventoryService;
+use App\Support\DecimalMath;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -55,10 +56,15 @@ class StockAdjustmentController extends Controller
             'notes' => ['nullable', 'string', 'max:4000'],
             'items' => ['required', 'array', 'min:1', 'max:200'],
             'items.*.product_id' => ['required', 'integer', 'distinct', Rule::exists('products', 'id')->where('tenant_id', $tenant->id)->where('status', 'active')->where('track_inventory', true)],
-            'items.*.counted_quantity' => ['required', 'numeric', 'min:0', 'max:999999999999.9999'],
+            'items.*.counted_quantity' => ['required', 'numeric', 'decimal:0,4', 'min:0', 'max:999999999999.9999'],
         ]);
 
         $adjustment = DB::transaction(function () use ($data, $tenant, $request): StockAdjustment {
+            $warehouse = Warehouse::query()->where('tenant_id', $tenant->id)->whereKey($data['warehouse_id'])->lockForUpdate()->firstOrFail();
+            abort_unless($warehouse->status === 'active', 422, 'The adjustment warehouse is inactive.');
+            $location = WarehouseLocation::query()->where('tenant_id', $tenant->id)->where('warehouse_id', $warehouse->id)->whereKey($data['location_id'])->lockForUpdate()->firstOrFail();
+            abort_unless($location->status === 'active', 422, 'The adjustment location is inactive.');
+
             $adjustment = $tenant->stockAdjustments()->create([
                 'warehouse_id' => $data['warehouse_id'],
                 'location_id' => $data['location_id'],
@@ -76,7 +82,7 @@ class StockAdjustmentController extends Controller
                 $adjustment->items()->create([
                     'tenant_id' => $tenant->id,
                     'product_id' => $item['product_id'],
-                    'counted_quantity' => number_format((float) $item['counted_quantity'], 4, '.', ''),
+                    'counted_quantity' => DecimalMath::format(DecimalMath::toScaledUnits($item['counted_quantity'], 4, '999999999999'), 4),
                 ]);
             }
 
@@ -138,29 +144,31 @@ class StockAdjustmentController extends Controller
                     ->lockForUpdate()
                     ->first();
 
-                $systemQuantity = (float) ($stock?->quantity ?? 0);
-                $countedQuantity = (float) $item->counted_quantity;
-                $difference = round($countedQuantity - $systemQuantity, 4);
+                $systemUnits = DecimalMath::toScaledUnits((string) ($stock?->quantity ?? '0'), 4, '999999999999');
+                $countedUnits = DecimalMath::toScaledUnits((string) $item->counted_quantity, 4, '999999999999');
+                $differenceUnits = $countedUnits->minus($systemUnits);
+                $differenceIsNegative = $differenceUnits->getSign() < 0;
+                $absoluteDifferenceUnits = $differenceIsNegative ? $differenceUnits->negated() : $differenceUnits;
 
-                if ($difference > 0) {
+                if ($differenceUnits->compareTo(0) > 0) {
                     $inventory->receive(
                         $tenant,
                         $item->product,
                         $warehouse,
-                        $difference,
+                        DecimalMath::format($differenceUnits, 4),
                         $request->user(),
                         'adjustment',
-                        (float) $item->product->cost_price,
+                        (string) $item->product->cost_price,
                         $adjustment->adjustment_number,
                         'Physical stock count adjustment',
                         $location,
                     );
-                } elseif ($difference < 0) {
+                } elseif ($differenceUnits->compareTo(0) < 0) {
                     $inventory->issue(
                         $tenant,
                         $item->product,
                         $warehouse,
-                        abs($difference),
+                        DecimalMath::format($absoluteDifferenceUnits, 4),
                         $request->user(),
                         'adjustment',
                         $adjustment->adjustment_number,
@@ -170,8 +178,8 @@ class StockAdjustmentController extends Controller
                 }
 
                 $item->update([
-                    'system_quantity' => number_format($systemQuantity, 4, '.', ''),
-                    'difference' => number_format($difference, 4, '.', ''),
+                    'system_quantity' => DecimalMath::format($systemUnits, 4),
+                    'difference' => ($differenceIsNegative ? '-' : '').DecimalMath::format($absoluteDifferenceUnits, 4),
                 ]);
             }
 
