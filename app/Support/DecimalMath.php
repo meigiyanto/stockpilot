@@ -14,8 +14,9 @@ final class DecimalMath
     public static function toScaledUnits(string|int|float $value, int $decimalPlaces, string|int $maxWhole): BigInteger
     {
         $value = (string) $value;
+        $fractionPattern = $decimalPlaces > 0 ? '(?:\.\d{1,'.$decimalPlaces.'})?' : '';
 
-        if (! preg_match('/^\d+(?:\.\d{1,'.$decimalPlaces.'})?$/D', $value)) {
+        if ($decimalPlaces < 0 || ! preg_match('/^\d+'.$fractionPattern.'$/D', $value)) {
             throw new OverflowException('The decimal value has an unsupported format.');
         }
 
@@ -45,7 +46,11 @@ final class DecimalMath
 
     public static function formatLocalizedTrimmed(string|int|float $value, int $decimalPlaces, string|int $maxWhole): string
     {
-        $formatted = self::formatLocalized($value, $decimalPlaces, $maxWhole);
+        if ($decimalPlaces < 0 || $decimalPlaces > 4) {
+            throw new OverflowException('The unit decimal precision is unsupported.');
+        }
+
+        $formatted = self::formatLocalized($value, 4, $maxWhole);
 
         return str_contains($formatted, ',') ? rtrim(rtrim($formatted, '0'), ',') : $formatted;
     }
