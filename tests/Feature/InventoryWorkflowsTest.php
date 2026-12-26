@@ -97,7 +97,7 @@ class InventoryWorkflowsTest extends TestCase
 
         $this->actingAs($actor)
             ->post(route('workspaces.stock-transfers.post', [$tenant->slug, $transfer->id]))
-            ->assertUnprocessable();
+            ->assertRedirect()->assertSessionHasErrors('quantity');
 
         $this->assertSame('draft', $transfer->fresh()->status);
         $this->assertSame('5.0000', InventoryStock::query()
