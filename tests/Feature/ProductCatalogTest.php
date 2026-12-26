@@ -98,6 +98,7 @@ class ProductCatalogTest extends TestCase
             'description' => 'Bottled drinking water',
             'cost_price' => 2500,
             'selling_price' => 4000,
+            'reorder_level' => 0,
             'track_inventory' => 1,
             'status' => 'active',
         ]);

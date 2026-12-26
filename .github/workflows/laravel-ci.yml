@@ -2,9 +2,9 @@ name: Laravel CI
 
 on:
   push:
-    branches: [main, 'feature/**', 'fix/**']
+    branches: [main, dev, 'feature/**', 'fix/**']
   pull_request:
-    branches: [main]
+    branches: [main, dev]
   workflow_dispatch:
 
 permissions:
@@ -18,7 +18,7 @@ concurrency:
 
 jobs:
   checks:
-    name: Static checks and asset build
+    name: Tests, static checks and asset build
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
@@ -50,6 +50,8 @@ jobs:
           cp .env.example .env
           php artisan key:generate
           mkdir -p storage/test-results
+      - name: Run automated test suite
+        run: php artisan test
       - name: Capture workspace route registration
         run: php artisan route:list --path=workspaces -v > storage/test-results/routes.txt
       - name: Check code style with Pint

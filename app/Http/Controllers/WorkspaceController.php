@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\AuditLog;
+use App\Models\StockMovement;
 use App\Models\SubscriptionPlan;
 use App\Models\Tenant;
 use Illuminate\Contracts\View\View;
@@ -124,7 +125,7 @@ class WorkspaceController extends Controller
                 'totalCustomers' => $tenant->customers()->where('status', 'active')->count(),
                 'pendingPurchases' => $tenant->purchaseOrders()->whereIn('status', ['ordered', 'partially_received'])->count(),
                 'pendingSales' => $tenant->salesOrders()->where('status', 'confirmed')->count(),
-                'recentMovements' => \App\Models\StockMovement::query()
+                'recentMovements' => StockMovement::query()
                     ->with(['product', 'warehouse', 'location', 'creator'])
                     ->where('tenant_id', $tenant->id)
                     ->latest()

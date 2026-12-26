@@ -31,7 +31,7 @@ class TenantMemberController extends Controller
             'email' => ['required', 'email', 'exists:users,email'],
         ]);
 
-        DB::transaction(function () use ($request, $tenant, $validated): void {
+        DB::transaction(function () use ($request, $tenant, $validated, $limits): void {
             Tenant::query()->whereKey($tenant->id)->lockForUpdate()->firstOrFail();
             $this->authorizeOwner($request, $tenant);
             $limits->assertCanCreate($tenant, 'users');
