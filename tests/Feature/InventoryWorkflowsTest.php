@@ -47,6 +47,19 @@ class InventoryWorkflowsTest extends TestCase
             ->assertOk();
     }
 
+    public function test_sales_order_create_page_loads_active_warehouse_locations(): void
+    {
+        ['tenant' => $tenant, 'sourceWarehouse' => $warehouse, 'sourceLocation' => $location,
+            'actor' => $actor] = $this->inventoryContext();
+
+        $this->actingAs($actor)
+            ->get(route('workspaces.sales-orders.create', $tenant->slug))
+            ->assertOk()
+            ->assertSee($warehouse->name)
+            ->assertSee($location->code)
+            ->assertSee($location->name);
+    }
+
     public function test_posting_a_stock_transfer_moves_quantity_between_locations_and_records_both_movements(): void
     {
         ['tenant' => $tenant, 'sourceWarehouse' => $source, 'destinationWarehouse' => $destination,
