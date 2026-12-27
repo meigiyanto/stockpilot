@@ -87,20 +87,34 @@ Use a process manager for PHP-FPM and restart/reload it during deployment. Do no
 
 ## 5. Scheduler and queue worker
 
-StockPilot reconciles pending payment and subscription expiration every five minutes. The scheduler uses a shared cache lock for single-server execution across app instances. Add the Laravel scheduler to the system crontab:
+The scheduler runs `subscriptions:expire` every five minutes and the read-only `inventory:reconcile` ledger check daily at 02:15 (application timezone, UTC). Both use `withoutOverlapping` and `onOneServer`, backed by the shared database cache lock. Verify registration with `php artisan schedule:list`, then add the Laravel scheduler to the system crontab:
 
 ```cron
 * * * * * cd /var/www/stockpilot/current && php artisan schedule:run >> /dev/null 2>&1
 ```
 
-The configured queue driver is database-backed. If queued jobs are introduced or enabled, run a supervised worker and configure graceful restarts:
+The queue driver must be database-backed in production; `QUEUE_CONNECTION=sync` fails the preflight because queued work would run inline and be lost on failure. Run a supervised worker even while job volume is low:
 
 ```bash
 php artisan queue:work database --sleep=3 --tries=3 --timeout=90
 php artisan queue:restart
 ```
 
-Keep the worker under Supervisor or an equivalent process manager. Monitor failed jobs and retry only after inspecting their cause.
+Example Supervisor program (adjust paths and user):
+
+```ini
+[program:stockpilot-worker]
+command=php /var/www/stockpilot/current/artisan queue:work database --sleep=3 --tries=3 --timeout=90
+directory=/var/www/stockpilot/current
+user=www-data
+autostart=true
+autorestart=true
+stopwaitsecs=3600
+redirect_stderr=true
+stdout_logfile=/var/www/stockpilot/shared/logs/worker.log
+```
+
+Run `php artisan queue:restart` after every deployment. Monitor failed jobs (`php artisan queue:failed`) and retry only after inspecting their cause.
 
 ## 6. Platform administrator
 
@@ -126,6 +140,49 @@ Start with sandbox credentials and a separate non-production environment. Confir
 
 ## 8. Backups, monitoring, and recovery
 
+### Database backup and restore commands
+
+```bash
+php artisan stockpilot:backup
+php artisan stockpilot:restore storage/app/backups/stockpilot-YYYYMMDD-HHMMSS.sql --force
+```
+
+`stockpilot:backup` writes one local file to `STOCKPILOT_BACKUP_PATH`
+(default `storage/app/backups`, outside the web root): a consistent
+`VACUUM INTO` copy for SQLite, or a `mysqldump --single-transaction` dump
+for MySQL/MariaDB (password passed via the `MYSQL_PWD` environment
+variable, never on the command line). It never uploads anywhere; copy
+backups off-server, encrypted, at least daily and before every migration,
+and retain multiple generations.
+
+`stockpilot:restore` replaces current database contents, so it refuses to
+run without `--force`. Take a fresh backup first. After restoring, run
+`php artisan migrate --force` and `php artisan inventory:reconcile`.
+
+Restore drill recorded 27 December 2026 (local SQLite, PHP 8.4): seeded a
+scratch database (3 subscription plans, 34 tables), ran
+`stockpilot:backup`, deleted all plans (count 0), ran
+`stockpilot:restore <file> --force`, and verified the plans were back
+(3 rows: business, free, pro) with `inventory:reconcile` passing. Repeat
+this drill on the production database engine before go-live; the
+MySQL/MariaDB dump/import path is implemented but was not exercised
+against a live server in that drill.
+
+### Health check
+
+`GET /up` is the public health endpoint. It also checks database
+connectivity and returns a failure status when the database is
+unreachable, without exposing connection details. Point the load
+balancer / uptime monitor at `/up`; a green `/up` does not prove SMTP,
+Midtrans, scheduler cron, or queue workers are healthy.
+
+### Logs
+
+Rotate `storage/logs/laravel.log` and the worker log with logrotate
+(daily, keep at least 14 rotations, compress), or set
+`LOG_CHANNEL=daily` with `LOG_DAILY_DAYS=14`. Restrict access: logs may
+contain email addresses, IP addresses, and provider metadata.
+
 - Take encrypted, off-server database backups at least daily and before every migration.
 - Back up user-uploaded files and any non-reproducible storage data.
 - Retain multiple backup generations and periodically perform a restore drill in an isolated environment.
@@ -141,10 +198,30 @@ Start with sandbox credentials and a separate non-production environment. Confir
 - [ ] `APP_ENV=production`, `APP_DEBUG=false`, and secure session cookies are active.
 - [ ] Database credentials are least-privilege and backups are verified.
 - [ ] Email verification and password-reset emails reach real inboxes.
-- [ ] Scheduler is running and the subscription expiry command is scheduled.
+- [ ] Scheduler cron is installed; `php artisan schedule:list` shows `subscriptions:expire` and `inventory:reconcile`.
+- [ ] `php artisan stockpilot:preflight` passes with no FAIL rows.
+- [ ] A backup was restored successfully in a drill on the production database engine.
+- [ ] `/up` is monitored and fails when the database is stopped (test in staging).
 - [ ] Platform administrator is assigned to the intended verified account.
 - [ ] Midtrans production credentials and notification URL are configured.
 - [ ] Tenant isolation and authorization have been validated in the release environment.
 - [ ] Error monitoring, log rotation, and restore procedures are operational.
 
 A successful deployment still requires environment-specific validation. Do not mark a release production-ready solely because code has been merged.
+
+## 10. What still requires the owner/server before real production
+
+The code-side preparation above is verified locally, but the following
+cannot be proven from the repository and remain open until done on the
+real server:
+
+- Provision the server, domain, and TLS certificate; redirect HTTP to HTTPS.
+- Create the MariaDB/MySQL database and least-privilege account; run the
+  backup/restore drill against that engine.
+- Configure real SMTP credentials and prove verification and
+  password-reset emails reach real inboxes.
+- Complete the Midtrans sandbox runbook (`docs/billing-sandbox.md`), then
+  switch to production keys and register the production notification URL.
+- Install the scheduler cron entry and the supervised queue worker.
+- Arrange encrypted off-server backup copies and log rotation.
+- Merge the outstanding pull requests and deploy a reviewed release.

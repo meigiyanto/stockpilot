@@ -6,6 +6,7 @@ use App\Models\SubscriptionPlan;
 use App\Models\User;
 use DateTimeZone;
 use Illuminate\Console\Command;
+use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 use Throwable;
@@ -89,10 +90,30 @@ class ProductionPreflight extends Command
         $check('Database queue', config('queue.default') === 'database', 'QUEUE_CONNECTION should be database for reliable background processing.');
         $check('Writable storage', is_writable(storage_path()) && is_writable(storage_path('logs')) && is_writable(storage_path('framework/views')) && is_writable(base_path('bootstrap/cache')), 'storage/, storage/logs/, storage/framework/views/, and bootstrap/cache/ must be writable by the application user.');
 
+        $scheduled = collect(app(Schedule::class)->events())
+            ->map(fn ($event): string => (string) $event->command)
+            ->implode(' ');
+        $schedulerReady = str_contains($scheduled, 'subscriptions:expire')
+            && str_contains($scheduled, 'inventory:reconcile');
+        $check('Scheduled jobs registered', $schedulerReady, 'routes/console.php must schedule subscriptions:expire and inventory:reconcile; the system cron entry for schedule:run must still be installed on the server.');
+
+        $backupPath = (string) config('stockpilot.backup_path');
+        $backupReady = is_dir($backupPath)
+            ? is_writable($backupPath)
+            : is_writable(dirname($backupPath));
+        $check('Writable backup directory', $backupReady, 'STOCKPILOT_BACKUP_PATH ('.$backupPath.') must be writable so stockpilot:backup can write there.');
+
+        $midtransKeysPresent = filled(config('services.midtrans.server_key'))
+            || filled(config('services.midtrans.client_key'))
+            || filled(config('services.midtrans.signature_key'));
+        $check('Midtrans not in sandbox mode', ! $midtransKeysPresent || config('services.midtrans.is_production') === true, 'Midtrans keys are configured but MIDTRANS_IS_PRODUCTION is not true; sandbox keys must never run in production.');
+
         $mailDriver = config('mail.default');
         $mailHost = config('mail.mailers.'.$mailDriver.'.host');
         $mailReady = ! in_array($mailDriver, ['log', 'array'], true) && ($mailDriver !== 'smtp' || filled($mailHost) || filled(config('mail.mailers.smtp.url')));
         $check('Production mail transport', $mailReady, 'Configure a real mail transport and valid credentials for verification and password reset emails.');
+        $mailFrom = (string) config('mail.from.address');
+        $check('Mail from address', filter_var($mailFrom, FILTER_VALIDATE_EMAIL) !== false && ! str_ends_with($mailFrom, '@example.com'), 'MAIL_FROM_ADDRESS must be a real sender address on your domain, not the example placeholder.');
 
         if ($databaseConnected && Schema::hasTable('subscription_plans') && Schema::hasColumn('subscription_plans', 'slug') && Schema::hasColumn('subscription_plans', 'monthly_price') && Schema::hasColumn('subscription_plans', 'yearly_price')) {
             $hasFreePlan = SubscriptionPlan::query()->where('slug', 'free')->where('is_active', true)->exists();

@@ -9,3 +9,4 @@ Artisan::command('inspire', function () {
 })->purpose('Display an inspiring quote');
 
 Schedule::command('subscriptions:expire')->everyFiveMinutes()->withoutOverlapping()->onOneServer();
+Schedule::command('inventory:reconcile')->dailyAt('02:15')->withoutOverlapping()->onOneServer();
