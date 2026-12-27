@@ -93,9 +93,9 @@ Route::middleware(['auth', 'verified'])->group(function (): void {
             Route::resource('units', UnitController::class)->except(['show'])->scoped();
             Route::resource('products', ProductController::class)->except(['show'])->scoped();
             Route::resource('suppliers', SupplierController::class)->except(['show'])->scoped();
-            Route::resource('purchase-orders', PurchaseOrderController::class)->only(['index', 'create', 'store', 'show'])->scoped();
+            Route::resource('purchase-orders', PurchaseOrderController::class)->only(['index', 'create', 'store', 'show', 'edit', 'update'])->scoped();
             Route::resource('customers', CustomerController::class)->except(['show'])->scoped();
-            Route::resource('sales-orders', SalesOrderController::class)->only(['index', 'create', 'store', 'show'])->scoped();
+            Route::resource('sales-orders', SalesOrderController::class)->only(['index', 'create', 'store', 'show', 'edit', 'update'])->scoped();
             Route::resource('stock-transfers', StockTransferController::class)->only(['index', 'create', 'store', 'show'])->scoped();
             Route::resource('stock-adjustments', StockAdjustmentController::class)->only(['index', 'create', 'store', 'show'])->scoped();
 
