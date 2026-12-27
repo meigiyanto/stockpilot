@@ -26,6 +26,7 @@
     @if ($order->notes)<section class="mt-4 rounded-xl border border-slate-200 bg-white p-5"><h2 class="font-semibold">Notes</h2><p class="mt-2 whitespace-pre-line text-sm text-slate-600">{{ $order->notes }}</p></section>@endif
     <section class="mt-6 flex flex-wrap gap-3">
         @if ($order->status === 'draft')
+            <a href="{{ route('workspaces.purchase-orders.edit', [$tenant->slug, $order->id]) }}" class="rounded-lg bg-amber-500 px-4 py-2 text-sm font-semibold text-white">Edit draft</a>
             <form method="POST" action="{{ route('workspaces.purchase-orders.order', [$tenant->slug, $order->id]) }}" onsubmit="return confirm('Mark this purchase order as ordered?')">@csrf<button class="rounded-lg bg-blue-600 px-4 py-2 text-sm font-semibold text-white">Mark as ordered</button></form>
             <form method="POST" action="{{ route('workspaces.purchase-orders.cancel', [$tenant->slug, $order->id]) }}" onsubmit="return confirm('Cancel this draft?')">@csrf<button class="rounded-lg border border-red-200 px-4 py-2 text-sm text-red-600">Cancel draft</button></form>
         @elseif (in_array($order->status, ['ordered', 'partially_received'], true))
