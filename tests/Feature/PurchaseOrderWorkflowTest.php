@@ -35,6 +35,7 @@ class PurchaseOrderWorkflowTest extends TestCase
             ->assertSee($location->name)
             ->assertSee('data-cost-price="12500.00"', false);
     }
+
     public function test_purchase_order_calculates_totals_and_displays_quantities_using_product_unit_precision(): void
     {
         $tenant = Tenant::factory()->create();
