@@ -14,9 +14,14 @@ final class DecimalMath
     public static function toScaledUnits(string|int|float $value, int $decimalPlaces, string|int $maxWhole): BigInteger
     {
         $value = (string) $value;
-        $fractionPattern = $decimalPlaces > 0 ? '(?:\.\d{1,'.$decimalPlaces.'})?' : '';
 
-        if ($decimalPlaces < 0 || ! preg_match('/^\d+'.$fractionPattern.'$/D', $value)) {
+        if ($decimalPlaces < 0 || ! preg_match('/^(\d+)(?:\.(\d+))?$/D', $value, $matches)) {
+            throw new OverflowException('The decimal value has an unsupported format.');
+        }
+
+        $fraction = rtrim($matches[2] ?? '', '0');
+
+        if (strlen($fraction) > $decimalPlaces) {
             throw new OverflowException('The decimal value has an unsupported format.');
         }
 
