@@ -22,6 +22,7 @@ return new class extends Migration
             $table->boolean('track_inventory')->default(true);
             $table->string('status', 24)->default('active');
             $table->timestamps();
+            $table->unique(['tenant_id', 'id']);
             $table->unique(['tenant_id', 'sku']);
             $table->unique(['tenant_id', 'barcode']);
             $table->index(['tenant_id', 'category_id', 'status']);

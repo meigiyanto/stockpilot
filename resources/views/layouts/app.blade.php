@@ -9,7 +9,13 @@
     @livewireStyles
 </head>
 <body class="min-h-screen bg-slate-100 text-slate-800 antialiased">
-    @yield('content')
+    @if (isset($tenant))
+        <div class="min-h-screen md:flex">
+            @include('layouts.partials.workspace-sidebar')
+        </div>
+    @else
+        @yield('content')
+    @endif
     @livewireScripts
 </body>
 </html>

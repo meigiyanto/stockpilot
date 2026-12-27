@@ -31,6 +31,7 @@
                     <p class="mt-1 text-sm text-slate-500">{{ $warehouse->code }} · {{ $warehouse->address ?: 'No address set' }}</p>
                 </div>
                 <div class="flex flex-wrap gap-2">
+                    <a href="{{ route('workspaces.branches.warehouses.locations.index', [$tenant->slug, $branch->id, $warehouse->id]) }}" class="rounded-lg border border-slate-300 px-3 py-2 text-sm">Locations</a>
                     <a href="{{ route('workspaces.branches.warehouses.edit', [$tenant->slug, $branch->id, $warehouse->id]) }}" class="rounded-lg border border-slate-300 px-3 py-2 text-sm">Edit</a>
                     <form method="POST" action="{{ route('workspaces.branches.warehouses.destroy', [$tenant->slug, $branch->id, $warehouse->id]) }}" onsubmit="return confirm('Delete this warehouse?')">
                         @csrf

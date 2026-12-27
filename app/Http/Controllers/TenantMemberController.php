@@ -4,9 +4,11 @@ namespace App\Http\Controllers;
 
 use App\Models\Tenant;
 use App\Models\User;
+use App\Services\TenantLimitService;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
 
 class TenantMemberController extends Controller
@@ -21,51 +23,62 @@ class TenantMemberController extends Controller
         ]);
     }
 
-    public function store(Request $request, Tenant $tenant): RedirectResponse
+    public function store(Request $request, Tenant $tenant, TenantLimitService $limits): RedirectResponse
     {
-        $this->authorizeOwner($request, $tenant);
+        $request->merge(['email' => strtolower(trim((string) $request->input('email')))]);
+
         $validated = $request->validate([
             'email' => ['required', 'email', 'exists:users,email'],
         ]);
 
-        $user = User::where('email', $validated['email'])->firstOrFail();
-        abort_if($tenant->users()->whereKey($user->id)->exists(), 422, 'This user is already a member.');
+        DB::transaction(function () use ($request, $tenant, $validated, $limits): void {
+            Tenant::query()->whereKey($tenant->id)->lockForUpdate()->firstOrFail();
+            $this->authorizeOwner($request, $tenant);
+            $limits->assertCanCreate($tenant, 'users');
 
-        $tenant->users()->attach($user, ['role' => 'member']);
+            $user = User::query()->where('email', strtolower(trim($validated['email'])))->firstOrFail();
+            abort_if($tenant->users()->whereKey($user->id)->exists(), 422, 'This user is already a member.');
+
+            $tenant->users()->attach($user, ['role' => 'member']);
+        });
 
         return back()->with('status', 'Member added successfully.');
     }
 
     public function update(Request $request, Tenant $tenant, User $user): RedirectResponse
     {
-        $this->authorizeOwner($request, $tenant);
-        abort_unless($tenant->users()->whereKey($user->id)->exists(), 404);
-
         $validated = $request->validate([
             'role' => ['required', Rule::in(['owner', 'member'])],
         ]);
 
-        $currentRole = $tenant->users()->whereKey($user->id)->firstOrFail()->pivot->role;
-        if ($currentRole === 'owner' && $validated['role'] === 'member') {
-            abort_if($tenant->users()->wherePivot('role', 'owner')->count() <= 1, 422, 'A workspace must have at least one owner.');
-        }
+        DB::transaction(function () use ($request, $tenant, $user, $validated): void {
+            Tenant::query()->whereKey($tenant->id)->lockForUpdate()->firstOrFail();
+            $this->authorizeOwner($request, $tenant);
 
-        $tenant->users()->updateExistingPivot($user->id, ['role' => $validated['role']]);
+            $membership = $tenant->users()->whereKey($user->id)->firstOrFail();
+            if ($membership->pivot->role === 'owner' && $validated['role'] === 'member') {
+                abort_if($tenant->users()->wherePivot('role', 'owner')->count() <= 1, 422, 'A workspace must have at least one owner.');
+            }
+
+            $tenant->users()->updateExistingPivot($user->id, ['role' => $validated['role']]);
+        });
 
         return back()->with('status', 'Member role updated successfully.');
     }
 
     public function destroy(Request $request, Tenant $tenant, User $user): RedirectResponse
     {
-        $this->authorizeOwner($request, $tenant);
-        abort_unless($tenant->users()->whereKey($user->id)->exists(), 404);
+        DB::transaction(function () use ($request, $tenant, $user): void {
+            Tenant::query()->whereKey($tenant->id)->lockForUpdate()->firstOrFail();
+            $this->authorizeOwner($request, $tenant);
 
-        $membership = $tenant->users()->whereKey($user->id)->firstOrFail();
-        if ($membership->pivot->role === 'owner') {
-            abort_if($tenant->users()->wherePivot('role', 'owner')->count() <= 1, 422, 'A workspace must have at least one owner.');
-        }
+            $membership = $tenant->users()->whereKey($user->id)->firstOrFail();
+            if ($membership->pivot->role === 'owner') {
+                abort_if($tenant->users()->wherePivot('role', 'owner')->count() <= 1, 422, 'A workspace must have at least one owner.');
+            }
 
-        $tenant->users()->detach($user->id);
+            $tenant->users()->detach($user->id);
+        });
 
         return back()->with('status', 'Member removed successfully.');
     }

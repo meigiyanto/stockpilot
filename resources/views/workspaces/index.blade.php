@@ -4,10 +4,11 @@
 
 @section('content')
 <div class="mx-auto max-w-4xl px-5 py-12">
-    <header class="mb-8">
+    <header class="mb-8 flex flex-wrap items-center justify-between gap-4">
         <p class="text-sm font-medium text-blue-600">StockPilot</p>
         <h1 class="mt-2 text-3xl font-bold text-slate-900">Choose a workspace</h1>
         <p class="mt-2 text-slate-600">Select a workspace to manage its inventory.</p>
+        <a href="{{ route('workspaces.create') }}" class="rounded-lg bg-blue-600 px-4 py-2 text-sm font-semibold text-white">Create workspace</a>
     </header>
 
     @if ($tenants->isEmpty())

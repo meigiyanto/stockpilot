@@ -24,6 +24,7 @@
                 <label for="password" class="mb-1 block text-sm font-medium">Password</label>
                 <input id="password" name="password" type="password" required autocomplete="new-password" class="w-full rounded-lg border-slate-300 text-sm">
             </div>
+            <p class="text-xs text-slate-500">Use at least 12 characters with uppercase, lowercase, numbers, and symbols.</p>
             <div>
                 <label for="password_confirmation" class="mb-1 block text-sm font-medium">Confirm password</label>
                 <input id="password_confirmation" name="password_confirmation" type="password" required autocomplete="new-password" class="w-full rounded-lg border-slate-300 text-sm">

@@ -7,6 +7,7 @@ use App\Models\Unit;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
 
 class UnitController extends Controller
@@ -39,7 +40,19 @@ class UnitController extends Controller
 
     public function update(Request $request, Tenant $tenant, Unit $unit): RedirectResponse
     {
-        $unit->update($this->validatedData($request, $tenant, $unit));
+        $data = $this->validatedData($request, $tenant, $unit);
+
+        DB::transaction(function () use ($tenant, $unit, $data): void {
+            $lockedUnit = Unit::query()->where('tenant_id', $tenant->id)->whereKey($unit->id)->lockForUpdate()->firstOrFail();
+
+            abort_if(
+                $lockedUnit->products()->exists() && (int) $data['decimal_places'] !== (int) $lockedUnit->decimal_places,
+                422,
+                'Unit precision cannot change while products use this unit.',
+            );
+
+            $lockedUnit->update($data);
+        });
 
         return redirect()->route('workspaces.units.index', $tenant->slug)
             ->with('status', 'Unit updated successfully.');

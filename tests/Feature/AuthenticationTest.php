@@ -42,11 +42,11 @@ class AuthenticationTest extends TestCase
         $response = $this->post(route('register'), [
             'name' => 'Avery Stone',
             'email' => 'avery@example.com',
-            'password' => 'password123',
-            'password_confirmation' => 'password123',
+            'password' => 'Password123!',
+            'password_confirmation' => 'Password123!',
         ]);
 
-        $response->assertRedirect(route('workspaces.index'));
+        $response->assertRedirect(route('verification.notice'));
         $this->assertAuthenticated();
         $this->assertDatabaseHas('users', ['email' => 'avery@example.com', 'name' => 'Avery Stone']);
     }
