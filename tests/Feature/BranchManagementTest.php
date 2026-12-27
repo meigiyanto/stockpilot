@@ -57,15 +57,19 @@ class BranchManagementTest extends TestCase
         ]);
     }
 
-    public function test_a_regular_member_cannot_manage_branches(): void
+    public function test_a_regular_member_can_view_but_not_manage_branches(): void
     {
         $member = User::factory()->create();
         $tenant = Tenant::factory()->create();
         $tenant->users()->attach($member, ['role' => 'member']);
 
-        $response = $this->actingAs($member)->get(route('workspaces.branches.index', $tenant->slug));
+        $this->actingAs($member)
+            ->get(route('workspaces.branches.index', $tenant->slug))
+            ->assertOk();
 
-        $response->assertForbidden();
+        $this->actingAs($member)
+            ->post(route('workspaces.branches.store', $tenant->slug), [])
+            ->assertForbidden();
     }
 
     public function test_a_workspace_owner_cannot_open_a_branch_from_another_tenant(): void

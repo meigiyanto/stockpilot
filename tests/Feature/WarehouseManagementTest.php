@@ -40,18 +40,21 @@ class WarehouseManagementTest extends TestCase
         ]);
     }
 
-    public function test_a_regular_member_cannot_manage_warehouses(): void
+    public function test_a_regular_member_can_view_but_not_manage_warehouses(): void
     {
         $member = User::factory()->create();
         $tenant = Tenant::factory()->create();
         $branch = Branch::factory()->for($tenant)->create();
         $tenant->users()->attach($member, ['role' => 'member']);
 
-        $response = $this->actingAs($member)->get(
+        $this->actingAs($member)->get(
             route('workspaces.branches.warehouses.index', [$tenant->slug, $branch->id]),
-        );
+        )->assertOk();
 
-        $response->assertForbidden();
+        $this->actingAs($member)->post(
+            route('workspaces.branches.warehouses.store', [$tenant->slug, $branch->id]),
+            [],
+        )->assertForbidden();
     }
 
     public function test_a_workspace_owner_cannot_open_a_branch_from_another_tenant(): void

@@ -13,10 +13,15 @@
         ['label' => 'Stock Transfers', 'route' => 'workspaces.stock-transfers.index', 'active' => 'workspaces.stock-transfers.*'],
         ['label' => 'Stock Adjustments', 'route' => 'workspaces.stock-adjustments.index', 'active' => 'workspaces.stock-adjustments.*'],
         ['label' => 'Reports', 'route' => 'workspaces.reports.index', 'active' => 'workspaces.reports.*'],
-        ['label' => 'Workspace Members', 'route' => 'workspaces.members.index', 'active' => 'workspaces.members.*'],
-        ['label' => 'Billing & Subscription', 'route' => 'workspaces.billing.index', 'active' => 'workspaces.billing.*'],
-        ['label' => 'Audit Logs', 'route' => 'workspaces.audit-logs.index', 'active' => 'workspaces.audit-logs.*'],
+        ['label' => 'Workspace Members', 'route' => 'workspaces.members.index', 'active' => 'workspaces.members.*', 'owner' => true],
+        ['label' => 'Billing & Subscription', 'route' => 'workspaces.billing.index', 'active' => 'workspaces.billing.*', 'owner' => true],
+        ['label' => 'Audit Logs', 'route' => 'workspaces.audit-logs.index', 'active' => 'workspaces.audit-logs.*', 'owner' => true],
     ];
+    $isWorkspaceOwner = auth()->user()?->isTenantOwner($tenant) ?? false;
+    $workspaceNavigation = array_values(array_filter(
+        $workspaceNavigation,
+        fn (array $item): bool => $isWorkspaceOwner || ! ($item['owner'] ?? false),
+    ));
 @endphp
 <aside class="hidden w-64 shrink-0 flex-col bg-slate-900 text-white md:flex">
     <div class="border-b border-slate-800 px-6 py-6">

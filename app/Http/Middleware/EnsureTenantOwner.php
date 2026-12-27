@@ -15,12 +15,7 @@ class EnsureTenantOwner
 
         abort_unless($tenant instanceof Tenant, 404);
 
-        $isOwner = $request->user()->tenants()
-            ->whereKey($tenant->getKey())
-            ->wherePivot('role', 'owner')
-            ->exists();
-
-        abort_unless($isOwner, 403);
+        abort_unless($request->user()->isTenantOwner($tenant), 403);
 
         return $next($request);
     }
