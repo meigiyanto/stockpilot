@@ -12,6 +12,30 @@
 - A verified webhook, not the browser return URL, is the source of truth for payment settlement.
 - Pending payments expire after 24 hours in the application and at Midtrans. The scheduled `subscriptions:expire` command reconciles abandoned pending payments and ended subscriptions.
 
+## Seeded plans
+
+`php artisan db:seed` seeds the plan catalog idempotently; re-seeding
+does not duplicate plans or overwrite prices and limits changed by a
+platform admin. The paid prices below are proposed launch prices and
+can be changed by a platform admin.
+
+| Plan | Monthly | Yearly | Users | Products | Warehouses |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Free | IDR 0 | IDR 0 | 2 | 25 | 1 |
+| Pro | IDR 49,000 | IDR 490,000 | 10 | 500 | 5 |
+| Business | IDR 149,000 | IDR 1,490,000 | 50 | 5,000 | 25 |
+
+## Verification status
+
+Paid checkout is covered by automated tests with a faked Midtrans HTTP
+API: pending payment creation, Snap request payload, redirect handling,
+and friendly failure on provider errors, connection failures, and a
+missing server key. It has **not** yet been proven against the real
+Midtrans Sandbox or Production. Follow
+[billing-sandbox.md](billing-sandbox.md) to run that proof with sandbox
+credentials; keys belong only in the local `.env` of the machine
+running the server, never in chat or in the repository.
+
 ## Configure credentials
 
 Set these values in the environment:
