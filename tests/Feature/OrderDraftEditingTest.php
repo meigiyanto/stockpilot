@@ -5,9 +5,7 @@ namespace Tests\Feature;
 use App\Models\Branch;
 use App\Models\Customer;
 use App\Models\Product;
-use App\Models\PurchaseOrder;
 use App\Models\PurchaseOrderItem;
-use App\Models\SalesOrder;
 use App\Models\SalesOrderItem;
 use App\Models\Supplier;
 use App\Models\Tenant;
@@ -192,11 +190,23 @@ class OrderDraftEditingTest extends TestCase
         $this->actingAs($actor)
             ->get(route('workspaces.sales-orders.edit', [$tenant->slug, $sales->id]))
             ->assertNotFound();
+        $purchasePayload = [
+            'supplier_id' => $supplier->id,
+            'warehouse_id' => $warehouse->id,
+            'location_id' => $location->id,
+            'items' => [['product_id' => $product->id, 'quantity' => '2', 'unit_cost' => '150']],
+        ];
+        $salesPayload = [
+            'customer_id' => $customer->id,
+            'warehouse_id' => $warehouse->id,
+            'location_id' => $location->id,
+            'items' => [['product_id' => $product->id, 'quantity' => '2', 'unit_price' => '150']],
+        ];
         $this->actingAs($actor)
-            ->put(route('workspaces.purchase-orders.update', [$tenant->slug, $purchase->id]), [])
+            ->put(route('workspaces.purchase-orders.update', [$tenant->slug, $purchase->id]), $purchasePayload)
             ->assertUnprocessable();
         $this->actingAs($actor)
-            ->put(route('workspaces.sales-orders.update', [$tenant->slug, $sales->id]), [])
+            ->put(route('workspaces.sales-orders.update', [$tenant->slug, $sales->id]), $salesPayload)
             ->assertUnprocessable();
     }
 }
