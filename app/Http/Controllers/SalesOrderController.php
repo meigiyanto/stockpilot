@@ -139,6 +139,102 @@ class SalesOrderController extends Controller
             ->with('status', 'Sales order draft created successfully.');
     }
 
+    public function edit(Tenant $tenant, SalesOrder $salesOrder): View
+    {
+        abort_unless($salesOrder->status === 'draft', 404);
+
+        $salesOrder->load('items.product');
+        $customers = $tenant->customers()->where('status', 'active')->orderBy('name')->get();
+        $warehouses = $tenant->branches()
+            ->with(['warehouses' => fn ($query) => $query->where('status', 'active')->with('branch')])
+            ->get()
+            ->flatMap->warehouses
+            ->values();
+        $locations = WarehouseLocation::query()
+            ->with('warehouse')
+            ->where('tenant_id', $tenant->id)
+            ->whereIn('warehouse_id', $warehouses->pluck('id'))
+            ->where('status', 'active')
+            ->orderBy('warehouse_id')
+            ->orderBy('code')
+            ->get();
+        $products = $tenant->products()->with('unit')->where('status', 'active')->where('track_inventory', true)->orderBy('name')->get();
+        $order = $salesOrder;
+
+        return view('workspaces.sales-orders.edit', compact('tenant', 'order', 'customers', 'warehouses', 'locations', 'products'));
+    }
+
+    public function update(Request $request, Tenant $tenant, SalesOrder $salesOrder): RedirectResponse
+    {
+        $data = $request->validate([
+            'customer_id' => ['required', 'integer', Rule::exists('customers', 'id')->where('tenant_id', $tenant->id)->where('status', 'active')],
+            'warehouse_id' => ['required', 'integer', Rule::exists('warehouses', 'id')->where('tenant_id', $tenant->id)->where('status', 'active')],
+            'location_id' => ['required', 'integer', Rule::exists('warehouse_locations', 'id')->where('tenant_id', $tenant->id)->where('warehouse_id', $request->integer('warehouse_id'))->where('status', 'active')],
+            'tax_amount' => ['nullable', 'numeric', 'decimal:0,2', 'min:0', 'max:9999999999999.99'],
+            'discount_amount' => ['nullable', 'numeric', 'decimal:0,2', 'min:0', 'max:9999999999999.99'],
+            'notes' => ['nullable', 'string', 'max:4000'],
+            'items' => ['required', 'array', 'min:1', 'max:100'],
+            'items.*.product_id' => ['required', 'integer', Rule::exists('products', 'id')->where('tenant_id', $tenant->id)->where('status', 'active')->where('track_inventory', true)],
+            'items.*.quantity' => ['required', 'numeric', 'decimal:0,4', 'gt:0', 'max:999999999999.9999'],
+            'items.*.unit_price' => ['required', 'numeric', 'decimal:0,2', 'min:0', 'max:9999999999999.99'],
+        ]);
+
+        $lineItems = [];
+        $subtotalCents = BigInteger::of(0);
+
+        try {
+            foreach ($data['items'] as $item) {
+                $lineTotalCents = DecimalMath::lineTotalMinor($item['quantity'], $item['unit_price']);
+                $subtotalCents = DecimalMath::addMoney($subtotalCents, $lineTotalCents);
+                $lineItems[] = [
+                    'product_id' => (int) $item['product_id'],
+                    'quantity' => DecimalMath::format(DecimalMath::toScaledUnits($item['quantity'], 4, '999999999999'), 4),
+                    'unit_price' => DecimalMath::format(DecimalMath::toScaledUnits($item['unit_price'], 2, '9999999999999'), 2),
+                    'line_total' => DecimalMath::format($lineTotalCents, 2),
+                ];
+            }
+
+            $taxCents = DecimalMath::toScaledUnits($data['tax_amount'] ?? '0', 2, '9999999999999');
+            $discountCents = DecimalMath::toScaledUnits($data['discount_amount'] ?? '0', 2, '9999999999999');
+            $grossCents = DecimalMath::addMoney($subtotalCents, $taxCents);
+            if ($discountCents->compareTo($grossCents) > 0) {
+                return back()->withInput()->withErrors(['discount_amount' => 'Discount cannot exceed the order subtotal plus tax.']);
+            }
+            $totalCents = $grossCents->minus($discountCents);
+        } catch (OverflowException) {
+            return back()->withInput()->withErrors(['items' => 'The order amount exceeds the supported monetary limit. Reduce the quantities or prices.']);
+        }
+
+        DB::transaction(function () use ($data, $lineItems, $subtotalCents, $taxCents, $discountCents, $totalCents, $tenant, $salesOrder): void {
+            $order = SalesOrder::query()->where('tenant_id', $tenant->id)->whereKey($salesOrder->id)->lockForUpdate()->firstOrFail();
+            abort_unless($order->status === 'draft', 422, 'Only draft sales orders can be edited.');
+            $warehouse = Warehouse::query()->where('tenant_id', $tenant->id)->whereKey($data['warehouse_id'])->lockForUpdate()->firstOrFail();
+            abort_unless($warehouse->status === 'active', 422, 'The source warehouse is inactive.');
+            $location = WarehouseLocation::query()->where('tenant_id', $tenant->id)->where('warehouse_id', $warehouse->id)->whereKey($data['location_id'])->lockForUpdate()->firstOrFail();
+            abort_unless($location->status === 'active', 422, 'The source location is inactive.');
+            $customer = Customer::query()->where('tenant_id', $tenant->id)->whereKey($data['customer_id'])->lockForUpdate()->firstOrFail();
+            abort_unless($customer->status === 'active', 422, 'The customer is inactive.');
+
+            $order->update([
+                'customer_id' => $customer->id,
+                'warehouse_id' => $warehouse->id,
+                'location_id' => $location->id,
+                'subtotal' => DecimalMath::format($subtotalCents, 2),
+                'tax_amount' => DecimalMath::format($taxCents, 2),
+                'discount_amount' => DecimalMath::format($discountCents, 2),
+                'total_amount' => DecimalMath::format($totalCents, 2),
+                'notes' => $data['notes'] ?? null,
+            ]);
+            $order->items()->delete();
+            foreach ($lineItems as $item) {
+                $order->items()->create(['tenant_id' => $tenant->id, ...$item]);
+            }
+        });
+
+        return redirect()->route('workspaces.sales-orders.show', [$tenant->slug, $salesOrder->id])
+            ->with('status', 'Sales order draft updated successfully.');
+    }
+
     public function show(Tenant $tenant, SalesOrder $salesOrder): View
     {
         $salesOrder->load(['customer', 'warehouse', 'location', 'creator', 'items.product.unit']);
