@@ -4,7 +4,7 @@ StockPilot is a multi-tenant SaaS inventory and order-management application bui
 
 ## Product capabilities
 
-- Workspace registration, membership, owner roles, email verification, and password reset.
+- Workspace registration, owner/member roles, email verification, and password reset. Owners manage master data, members, and billing; members run daily operations (orders, receiving, fulfilment, transfers, adjustments, reports).
 - Tenant-scoped branches, warehouses, and warehouse storage locations.
 - Product catalog with categories, units, SKU/barcode uniqueness, and reorder levels.
 - Transaction-based inventory ledger with warehouse/location balances and stock movement history.
@@ -15,6 +15,18 @@ StockPilot is a multi-tenant SaaS inventory and order-management application bui
 - Subscription plans, tenant resource limits, and Midtrans Snap payment integration.
 
 All stock changes are recorded through the inventory ledger; application workflows must not write stock balances directly.
+
+## Screenshots
+
+Taken from the running application with the demo data below.
+
+![Landing page](docs/screenshots/landing.svg)
+
+![Workspace dashboard](docs/screenshots/dashboard.svg)
+
+![Inventory balances](docs/screenshots/inventory.svg)
+
+![Received purchase order](docs/screenshots/purchase-order.svg)
 
 ## Technology
 
@@ -61,6 +73,28 @@ For production, use a supported Linux server environment with PHP-FPM, a transac
    php artisan serve
    ```
 
+## Demo data
+
+For local evaluation, seed a ready-made demo workspace (Demo Trading Co.:
+10 products, 1 warehouse, opening stock received through a purchase
+order, one fulfilled sale, low-stock items, and pending orders):
+
+```bash
+php artisan db:seed --class=DemoSeeder
+```
+
+Then sign in as `owner@demo.test` (owner) or `member@demo.test`
+(member), password `password` for both. The demo seeder is explicit
+only — it is not part of `DatabaseSeeder`, it is safe to run twice,
+and it must never be run in production because the demo password is
+public.
+
+## Tests
+
+```bash
+php artisan test
+```
+
 For active frontend development, use `npm run dev`. Ensure the selected PHP extensions and database driver meet Laravel's requirements. On 32-bit ARM/Termux systems, a native Vite/Rollup toolchain package may be unavailable; build assets in a compatible Linux CI or x64 environment rather than forcing an incompatible binary installation.
 
 ## Platform administrator
@@ -79,7 +113,7 @@ Set `MIDTRANS_SERVER_KEY`, `MIDTRANS_SIGNATURE_KEY`, `MIDTRANS_CLIENT_KEY`, and 
 
 `https://your-domain.example/webhooks/midtrans`
 
-Use sandbox credentials outside production. Payment status is updated only after a verified provider notification; a browser redirect is not proof of payment.
+Use sandbox credentials outside production. Payment status is updated only after a verified provider notification; a browser redirect is not proof of payment. Note: the Midtrans integration is covered by local signature/webhook tests, but it has not yet been verified against the Midtrans sandbox or a live account, and no paid plan is seeded by default.
 
 ## Production operations
 
@@ -89,6 +123,17 @@ Read these guides before deploying or enabling paid subscriptions:
 - [Subscription billing and Midtrans operations](docs/billing-midtrans.md)
 
 Production requires HTTPS, real SMTP delivery, secure environment secrets, a database backup/restore process, a running Laravel scheduler, monitoring, and environment-specific release validation.
+
+## Current limitations
+
+- Midtrans billing is implemented and locally tested, but not yet
+  verified against the Midtrans sandbox/live environment.
+- The Free plan allows up to 2 users, 25 products, and 1 warehouse
+  per workspace.
+- There is no CSV export or returns UI yet.
+- StockPilot is not yet production-proven: before charging tenants,
+  complete the production operations checklist below (HTTPS, SMTP,
+  scheduler, backups) and validate on MariaDB/MySQL.
 
 ## Security
 

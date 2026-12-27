@@ -10,7 +10,7 @@
             <div><p class="text-sm text-slate-500">Inventory Overview</p><h2 class="mt-1 text-2xl font-bold">Dashboard</h2></div>
             <div class="flex items-center gap-3">
                 @if (isset($tenant)) <a href="{{ route('workspaces.index') }}" class="text-sm font-medium text-blue-600">Switch workspace</a> @endif
-                <div class="rounded-lg border border-slate-200 bg-white px-4 py-2 text-sm">Workspace: <strong>{{ $tenant->name ?? 'Demo Company' }}</strong></div>
+                @isset($tenant)<div class="rounded-lg border border-slate-200 bg-white px-4 py-2 text-sm">Workspace: <strong>{{ $tenant->name }}</strong></div>@endisset
                 @auth
                     <form method="POST" action="{{ route('logout') }}">@csrf<button class="rounded-lg border border-slate-300 bg-white px-4 py-2 text-sm font-medium">Sign out</button></form>
                 @else
