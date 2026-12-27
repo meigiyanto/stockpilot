@@ -159,15 +159,19 @@ class ProductCatalogTest extends TestCase
         $response->assertSessionHasErrors(['sku', 'barcode']);
     }
 
-    public function test_a_regular_member_cannot_manage_the_product_catalog(): void
+    public function test_a_regular_member_can_view_but_not_manage_the_product_catalog(): void
     {
         $member = User::factory()->create();
         $tenant = Tenant::factory()->create();
         $tenant->users()->attach($member, ['role' => 'member']);
 
-        $response = $this->actingAs($member)->get(route('workspaces.products.index', $tenant->slug));
+        $this->actingAs($member)
+            ->get(route('workspaces.products.index', $tenant->slug))
+            ->assertOk();
 
-        $response->assertForbidden();
+        $this->actingAs($member)
+            ->post(route('workspaces.products.store', $tenant->slug), [])
+            ->assertForbidden();
     }
 
     public function test_a_workspace_owner_cannot_open_a_product_from_another_tenant(): void

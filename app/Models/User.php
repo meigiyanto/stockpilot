@@ -28,6 +28,14 @@ class User extends Authenticatable implements MustVerifyEmail
             ->withTimestamps();
     }
 
+    public function isTenantOwner(Tenant $tenant): bool
+    {
+        return $this->tenants()
+            ->whereKey($tenant->getKey())
+            ->wherePivot('role', 'owner')
+            ->exists();
+    }
+
     /**
      * Get the attributes that should be cast.
      *

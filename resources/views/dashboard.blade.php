@@ -58,7 +58,9 @@
                 @foreach ([['Active Suppliers', $dashboard['totalSuppliers']], ['Active Customers', $dashboard['totalCustomers']], ['Inventory Value', 'Rp '.\App\Support\DecimalMath::formatLocalized((string) $dashboard['inventoryValue'], 2, '999999999999999')]] as $stat)
                     <div class="rounded-xl border border-slate-200 bg-white p-5 shadow-sm"><p class="text-sm text-slate-500">{{ $stat[0] }}</p><p class="mt-3 text-xl font-bold text-slate-900">{{ $stat[1] }}</p></div>
                 @endforeach
-                <a href="{{ route('workspaces.audit-logs.index', $tenant->slug) }}" class="rounded-xl border border-slate-200 bg-white p-5 shadow-sm"><p class="text-sm text-slate-500">Workspace history</p><p class="mt-3 font-semibold text-blue-700">Open audit logs →</p></a>
+                @if ($isTenantOwner ?? false)
+                    <a href="{{ route('workspaces.audit-logs.index', $tenant->slug) }}" class="rounded-xl border border-slate-200 bg-white p-5 shadow-sm"><p class="text-sm text-slate-500">Workspace history</p><p class="mt-3 font-semibold text-blue-700">Open audit logs →</p></a>
+                @endif
             </section>
         @else
             <section class="rounded-xl border border-slate-200 bg-white p-8 shadow-sm"><h3 class="font-semibold text-slate-900">Workspace overview</h3><p class="mt-2 text-sm text-slate-500">Dashboard metrics and inventory management are available to the workspace owner.</p></section>

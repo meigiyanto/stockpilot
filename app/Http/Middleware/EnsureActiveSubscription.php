@@ -26,9 +26,17 @@ class EnsureActiveSubscription
             ->exists();
 
         if (! $hasActiveSubscription) {
+            $errors = ['subscription' => 'This workspace is in read-only mode. Activate a subscription to make changes.'];
+
+            if (! $request->user()->isTenantOwner($tenant)) {
+                return redirect()
+                    ->back(fallback: route('workspaces.show', $tenant->slug))
+                    ->withErrors($errors);
+            }
+
             return redirect()
                 ->route('workspaces.billing.index', $tenant->slug)
-                ->withErrors(['subscription' => 'This workspace is in read-only mode. Activate a subscription to make changes.']);
+                ->withErrors($errors);
         }
 
         return $next($request);
