@@ -40,5 +40,17 @@ class DecimalMathTest extends TestCase
     {
         $this->assertSame('10,5', DecimalMath::formatLocalizedTrimmed('10.5000', 1, '999999999999'));
         $this->assertSame('2,25', DecimalMath::formatLocalizedTrimmed('2.2500', 2, '999999999999'));
+        $this->assertSame('1.000', DecimalMath::formatLocalizedTrimmed('1000.0000', 4, '999999999999'));
+        $this->assertSame('0', DecimalMath::formatLocalizedTrimmed('0.0000', 4, '999999999999'));
+    }
+
+    public function test_signed_and_input_quantity_formatting_trims_trailing_zeroes(): void
+    {
+        $this->assertSame('-10', DecimalMath::formatLocalizedSignedTrimmed('-10.0000', 4, '999999999999'));
+        $this->assertSame('-10,5', DecimalMath::formatLocalizedSignedTrimmed('-10.5000', 4, '999999999999'));
+        $this->assertSame('0', DecimalMath::formatLocalizedSignedTrimmed('-0.0000', 4, '999999999999'));
+        $this->assertSame('10', DecimalMath::formatForInput('10.0000'));
+        $this->assertSame('10.5', DecimalMath::formatForInput('10.5000'));
+        $this->assertSame('0', DecimalMath::formatForInput('0.0000'));
     }
 }

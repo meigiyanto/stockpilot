@@ -39,7 +39,7 @@
                     @forelse ($dashboard['recentMovements'] as $movement)
                         <div class="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 px-5 py-4 last:border-0">
                             <div><p class="font-medium text-slate-900">{{ $movement->product->name }}</p><p class="mt-1 text-xs text-slate-500">{{ $movement->warehouse->name }} · {{ $movement->location->code }} · {{ $movement->created_at->timezone(config('app.business_timezone'))->format('d M Y H:i') }}</p></div>
-                            <span class="text-sm font-semibold {{ $movement->direction === 'in' ? 'text-green-700' : 'text-red-700' }}">{{ $movement->direction === 'in' ? '+' : '−' }}{{ \App\Support\DecimalMath::formatLocalized((string) $movement->quantity, 4, '999999999999') }}</span>
+                            <span class="text-sm font-semibold {{ $movement->direction === 'in' ? 'text-green-700' : 'text-red-700' }}">{{ $movement->direction === 'in' ? '+' : '−' }}{{ \App\Support\DecimalMath::formatLocalizedTrimmed((string) $movement->quantity, (int) ($movement->product->unit?->decimal_places ?? 4), '999999999999') }}</span>
                         </div>
                     @empty
                         <p class="p-6 text-sm text-slate-500">No inventory movements yet.</p>
@@ -48,7 +48,7 @@
                 <div class="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
                     <div class="border-b border-slate-100 p-5"><h3 class="font-semibold">Low Stock Alerts</h3><p class="mt-1 text-xs text-slate-500">Products at or below their configured reorder level.</p></div>
                     @forelse ($dashboard['lowStockProducts'] as $product)
-                        <div class="flex items-center justify-between gap-3 border-b border-slate-100 px-5 py-4 last:border-0"><div><p class="font-medium text-slate-900">{{ $product->name }}</p><p class="mt-1 text-xs text-slate-500">{{ $product->sku }} · Reorder at {{ \App\Support\DecimalMath::formatLocalized((string) $product->reorder_level, 4, '999999999999') }}</p></div><span class="text-sm font-semibold text-amber-700">{{ \App\Support\DecimalMath::formatLocalized((string) $product->available_quantity, 4, '999999999999') }} on hand</span></div>
+                        <div class="flex items-center justify-between gap-3 border-b border-slate-100 px-5 py-4 last:border-0"><div><p class="font-medium text-slate-900">{{ $product->name }}</p><p class="mt-1 text-xs text-slate-500">{{ $product->sku }} · Reorder at {{ \App\Support\DecimalMath::formatLocalizedTrimmed((string) $product->reorder_level, 4, '999999999999') }}</p></div><span class="text-sm font-semibold text-amber-700">{{ \App\Support\DecimalMath::formatLocalizedTrimmed((string) $product->available_quantity, 4, '999999999999') }} on hand</span></div>
                     @empty
                         <p class="p-6 text-sm text-slate-500">No products are currently below their reorder level.</p>
                     @endforelse
