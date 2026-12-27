@@ -64,5 +64,4 @@ class PurchaseOrderWorkflowTest extends TestCase
         $this->actingAs($actor)->get(route('workspaces.purchase-orders.show', [$tenant->slug, $order->id]))
             ->assertOk()->assertSee('125.000,00')->assertSee('10')->assertDontSee('10,0000');
     }
-
 }
