@@ -22,14 +22,14 @@
             <div id="purchase-items" class="space-y-3">
                 @foreach (old('items', [['product_id' => '', 'quantity' => '1', 'unit_cost' => '0.00']]) as $index => $item)
                     <div class="grid gap-3 rounded-lg border border-slate-100 p-3 sm:grid-cols-12" data-purchase-item>
-                        <label class="text-sm sm:col-span-6">Product<select name="items[{{ $index }}][product_id]" required class="mt-1 w-full rounded-lg border-slate-300 text-sm"><option value="">Select product</option>@foreach ($products as $product)<option value="{{ $product->id }}" @selected(($item['product_id'] ?? '') == $product->id)>{{ $product->name }} · {{ $product->sku }}</option>@endforeach</select></label>
+                        <label class="text-sm sm:col-span-6">Product<select name="items[{{ $index }}][product_id]" required class="mt-1 w-full rounded-lg border-slate-300 text-sm"><option value="">Select product</option>@foreach ($products as $product)<option value="{{ $product->id }}" data-cost-price="{{ $product->cost_price }}" @selected(($item['product_id'] ?? '') == $product->id)>{{ $product->name }} · {{ $product->sku }}</option>@endforeach</select></label>
                         <label class="text-sm sm:col-span-2">Quantity<input type="number" name="items[{{ $index }}][quantity]" value="{{ $item['quantity'] ?? '' }}" min="0.0001" step="0.0001" required class="mt-1 w-full rounded-lg border-slate-300 text-sm"></label>
-                        <label class="text-sm sm:col-span-3">Unit cost (Rp)<input type="number" name="items[{{ $index }}][unit_cost]" value="{{ $item['unit_cost'] ?? '' }}" min="0" step="0.01" required class="mt-1 w-full rounded-lg border-slate-300 text-sm"></label>
+                        <label class="text-sm sm:col-span-3">Unit cost (Rp)<input type="number" name="items[{{ $index }}][unit_cost]" value="{{ $item['unit_cost'] ?? ($products->firstWhere('id', $item['product_id'] ?? null)?->cost_price ?? '0.00') }}" min="0" step="0.01" required class="mt-1 w-full rounded-lg border-slate-300 text-sm"></label>
                         <div class="flex items-end sm:col-span-1"><button type="button" data-remove-item class="w-full rounded-lg border border-red-200 px-2 py-2 text-sm text-red-600">×</button></div>
                     </div>
                 @endforeach
             </div>
-            <template id="purchase-item-template"><div class="grid gap-3 rounded-lg border border-slate-100 p-3 sm:grid-cols-12" data-purchase-item><label class="text-sm sm:col-span-6">Product<select name="items[__INDEX__][product_id]" required class="mt-1 w-full rounded-lg border-slate-300 text-sm"><option value="">Select product</option>@foreach ($products as $product)<option value="{{ $product->id }}">{{ $product->name }} · {{ $product->sku }}</option>@endforeach</select></label><label class="text-sm sm:col-span-2">Quantity<input type="number" name="items[__INDEX__][quantity]" value="1" min="0.0001" step="0.0001" required class="mt-1 w-full rounded-lg border-slate-300 text-sm"></label><label class="text-sm sm:col-span-3">Unit cost (Rp)<input type="number" name="items[__INDEX__][unit_cost]" value="0.00" min="0" step="0.01" required class="mt-1 w-full rounded-lg border-slate-300 text-sm"></label><div class="flex items-end sm:col-span-1"><button type="button" data-remove-item class="w-full rounded-lg border border-red-200 px-2 py-2 text-sm text-red-600">×</button></div></div></template>
+            <template id="purchase-item-template"><div class="grid gap-3 rounded-lg border border-slate-100 p-3 sm:grid-cols-12" data-purchase-item><label class="text-sm sm:col-span-6">Product<select name="items[__INDEX__][product_id]" required class="mt-1 w-full rounded-lg border-slate-300 text-sm"><option value="">Select product</option>@foreach ($products as $product)<option value="{{ $product->id }}" data-cost-price="{{ $product->cost_price }}">{{ $product->name }} · {{ $product->sku }}</option>@endforeach</select></label><label class="text-sm sm:col-span-2">Quantity<input type="number" name="items[__INDEX__][quantity]" value="1" min="0.0001" step="0.0001" required class="mt-1 w-full rounded-lg border-slate-300 text-sm"></label><label class="text-sm sm:col-span-3">Unit cost (Rp)<input type="number" name="items[__INDEX__][unit_cost]" value="0.00" min="0" step="0.01" required class="mt-1 w-full rounded-lg border-slate-300 text-sm"></label><div class="flex items-end sm:col-span-1"><button type="button" data-remove-item class="w-full rounded-lg border border-red-200 px-2 py-2 text-sm text-red-600">×</button></div></div></template>
             <p class="mt-3 text-xs text-slate-500">Order totals are calculated by the server from line quantities, unit costs, tax, and discount.</p>
         </section>
         <div class="flex justify-end gap-3"><a href="{{ route('workspaces.purchase-orders.index', $tenant->slug) }}" class="rounded-lg border border-slate-300 px-4 py-2 text-sm">Cancel</a><button class="rounded-lg bg-blue-600 px-5 py-2 text-sm font-semibold text-white">Save draft</button></div>
@@ -45,6 +45,13 @@
         if (nextIndex >= 100) return;
         const html = template.innerHTML.replaceAll('__INDEX__', String(nextIndex++));
         list.insertAdjacentHTML('beforeend', html);
+    });
+    list.addEventListener('change', event => {
+        if (!event.target.matches('select[name$="[product_id]"]')) return;
+        const row = event.target.closest('[data-purchase-item]');
+        const costInput = row.querySelector('input[name$="[unit_cost]"]');
+        const selected = event.target.selectedOptions[0];
+        if (selected?.dataset.costPrice !== undefined) costInput.value = selected.dataset.costPrice;
     });
     list.addEventListener('click', event => {
         const button = event.target.closest('[data-remove-item]');
