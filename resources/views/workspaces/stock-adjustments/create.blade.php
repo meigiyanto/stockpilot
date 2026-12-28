@@ -3,7 +3,7 @@
 @section('title', 'Create stock count')
 
 @section('content')
-<div class="mx-auto max-w-5xl px-5 py-10">
+<div class="mx-auto px-5 py-10">
     <a href="{{ route('workspaces.stock-adjustments.index', $tenant->slug) }}" class="text-sm font-medium text-blue-600">← Back to stock adjustments</a><h1 class="mt-3 text-2xl font-bold text-slate-900">Create physical stock count</h1>
     @if ($errors->any()) <div class="mt-5 rounded-lg bg-red-50 p-3 text-sm text-red-700">{{ $errors->first() }}</div> @endif
     <form method="POST" action="{{ route('workspaces.stock-adjustments.store', $tenant->slug) }}" class="mt-6 space-y-6">@csrf

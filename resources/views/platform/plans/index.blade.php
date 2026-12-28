@@ -3,7 +3,7 @@
 @section('title', 'Subscription plans')
 
 @section('content')
-<div class="mx-auto max-w-6xl px-5 py-10">
+<div class="mx-auto px-5 py-10">
     <header class="mb-8 flex flex-wrap items-center justify-between gap-4"><div><h1 class="text-2xl font-bold text-slate-900">Subscription plans</h1><p class="mt-1 text-sm text-slate-500">Manage StockPilot SaaS pricing and tenant limits.</p></div><a href="{{ route('platform.plans.create') }}" class="rounded-lg bg-blue-600 px-4 py-2 text-sm font-semibold text-white">Create plan</a></header>
     @if (session('status')) <div class="mb-5 rounded-lg bg-green-50 p-3 text-sm text-green-700">{{ session('status') }}</div> @endif
     <div class="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm"><div class="table-responsive" data-responsive-table><table class="w-full min-w-[800px] text-left text-sm"><thead class="bg-slate-50 text-xs uppercase text-slate-500"><tr><th class="px-5 py-3">Plan</th><th class="px-5 py-3">Monthly</th><th class="px-5 py-3">Yearly</th><th class="px-5 py-3">Limits</th><th class="px-5 py-3">Subscriptions</th><th class="px-5 py-3">Status</th><th class="px-5 py-3"></th></tr></thead><tbody class="divide-y divide-slate-100">

@@ -3,7 +3,7 @@
 @section('title', $adjustment->adjustment_number)
 
 @section('content')
-<div class="mx-auto max-w-6xl px-5 py-10">
+<div class="mx-auto px-5 py-10">
     <a href="{{ route('workspaces.stock-adjustments.index', $tenant->slug) }}" class="text-sm font-medium text-blue-600">← Back to stock adjustments</a>
     @if (session('status')) <div class="mt-5 rounded-lg bg-green-50 p-3 text-sm text-green-700">{{ session('status') }}</div> @endif
     @if ($errors->any()) <div class="mt-5 rounded-lg bg-red-50 p-3 text-sm text-red-700">{{ $errors->first() }}</div> @endif
