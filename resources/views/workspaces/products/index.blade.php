@@ -17,8 +17,8 @@
         <select name="status" class="rounded-lg border-slate-300 text-sm"><option value="">All statuses</option><option value="active" @selected(request('status') === 'active')>Active</option><option value="inactive" @selected(request('status') === 'inactive')>Inactive</option></select>
         <div class="flex flex-wrap gap-2 sm:col-span-4"><button class="rounded-lg bg-slate-900 px-4 py-2 text-sm font-medium text-white">Filter</button><a href="{{ route('workspaces.products.index', $tenant->slug) }}" class="rounded-lg border border-slate-300 px-4 py-2 text-sm">Reset</a><a href="{{ route('workspaces.categories.index', $tenant->slug) }}" class="ml-auto rounded-lg border border-slate-300 px-4 py-2 text-sm">Categories</a><a href="{{ route('workspaces.units.index', $tenant->slug) }}" class="rounded-lg border border-slate-300 px-4 py-2 text-sm">Units</a></div>
     </form>
-    <div class="overflow-x-auto rounded-xl border border-slate-200 bg-white shadow-sm">
-        <table class="w-full min-w-[760px] text-left text-sm">
+    <div class="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
+        <div class="table-responsive" data-responsive-table><table class="w-full min-w-[760px] text-left text-sm">
             <thead class="bg-slate-50 text-xs uppercase text-slate-500"><tr><th class="px-5 py-3">Product</th><th class="px-5 py-3">SKU / Barcode</th><th class="px-5 py-3">Category</th><th class="px-5 py-3">Unit</th><th class="px-5 py-3 text-right">Selling price</th><th class="px-5 py-3">Status</th><th class="px-5 py-3"></th></tr></thead>
             <tbody class="divide-y divide-slate-100">
                 @forelse ($products as $product)
@@ -27,7 +27,7 @@
                     <tr><td colspan="7" class="px-5 py-10 text-center text-slate-500">No products found.</td></tr>
                 @endforelse
             </tbody>
-        </table>
+        </table></div>
     </div>
     <div class="mt-5">{{ $products->links() }}</div>
 </div>
