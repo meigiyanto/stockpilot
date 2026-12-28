@@ -3,6 +3,7 @@
 @section('title', 'Warehouse locations')
 
 @section('content')
+@php($isWorkspaceOwner = auth()->user()?->isTenantOwner($tenant) ?? false)
 <div class="mx-auto max-w-6xl px-5 py-10">
     <header class="mb-8 flex flex-wrap items-center justify-between gap-4">
         <div>
@@ -10,7 +11,7 @@
             <h1 class="mt-2 text-2xl font-bold text-slate-900">Storage locations</h1>
             <p class="mt-1 text-sm text-slate-500">{{ $tenant->name }} · {{ $branch->name }} · {{ $warehouse->name }}</p>
         </div>
-        <a href="{{ route('workspaces.branches.warehouses.locations.create', [$tenant->slug, $branch->id, $warehouse->id]) }}" class="rounded-lg bg-blue-600 px-4 py-2 text-sm font-semibold text-white">Add location</a>
+        @if ($isWorkspaceOwner)<a href="{{ route('workspaces.branches.warehouses.locations.create', [$tenant->slug, $branch->id, $warehouse->id]) }}" class="rounded-lg bg-blue-600 px-4 py-2 text-sm font-semibold text-white">Add location</a>@endif
     </header>
     @if (session('status'))
         <div class="mb-5 rounded-lg bg-green-50 p-3 text-sm text-green-700">{{ session('status') }}</div>
@@ -32,12 +33,12 @@
                     @endif
                 </div>
                 <div class="flex flex-wrap gap-2">
-                    <a href="{{ route('workspaces.branches.warehouses.locations.edit', [$tenant->slug, $branch->id, $warehouse->id, $location->id]) }}" class="rounded-lg border border-slate-300 px-3 py-2 text-sm">Edit</a>
-                    <form method="POST" action="{{ route('workspaces.branches.warehouses.locations.destroy', [$tenant->slug, $branch->id, $warehouse->id, $location->id]) }}" onsubmit="return confirm('Delete this storage location?')">
+                    @if ($isWorkspaceOwner)<a href="{{ route('workspaces.branches.warehouses.locations.edit', [$tenant->slug, $branch->id, $warehouse->id, $location->id]) }}" class="rounded-lg border border-slate-300 px-3 py-2 text-sm">Edit</a>@endif
+                    @if ($isWorkspaceOwner)<form method="POST" action="{{ route('workspaces.branches.warehouses.locations.destroy', [$tenant->slug, $branch->id, $warehouse->id, $location->id]) }}" onsubmit="return confirm('Delete this storage location?')">
                         @csrf
                         @method('DELETE')
                         <button class="rounded-lg border border-red-200 px-3 py-2 text-sm text-red-600">Delete</button>
-                    </form>
+                    </form>@endif
                 </div>
             </div>
         @empty

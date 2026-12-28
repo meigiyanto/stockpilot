@@ -69,6 +69,25 @@ final class DecimalMath
         return ($negative ? '-' : '').self::formatLocalized($absolute, $decimalPlaces, $maxWhole);
     }
 
+    public static function formatLocalizedSignedTrimmed(string|int|float $value, int $decimalPlaces, string|int $maxWhole): string
+    {
+        $value = (string) $value;
+        $negative = str_starts_with($value, '-');
+        $absolute = $negative ? substr($value, 1) : $value;
+        $formatted = self::formatLocalizedTrimmed($absolute, $decimalPlaces, $maxWhole);
+
+        return ($negative && $formatted !== '0' ? '-' : '').$formatted;
+    }
+
+    public static function formatForInput(string $value): string
+    {
+        if (! preg_match('/^-?\d+(?:\.\d+)?$/D', $value)) {
+            return $value;
+        }
+
+        return str_contains($value, '.') ? rtrim(rtrim($value, '0'), '.') : $value;
+    }
+
     public static function nonNegativeDifference(string|int|float $left, string|int|float $right, int $decimalPlaces, string|int $maxWhole): string
     {
         $difference = self::toScaledUnits($left, $decimalPlaces, $maxWhole)

@@ -81,6 +81,8 @@ Set `MIDTRANS_SERVER_KEY`, `MIDTRANS_SIGNATURE_KEY`, `MIDTRANS_CLIENT_KEY`, and 
 
 Use sandbox credentials outside production. Payment status is updated only after a verified provider notification; a browser redirect is not proof of payment.
 
+Seeding creates three plans: Free (IDR 0), Pro (IDR 49,000/month), and Business (IDR 149,000/month). The paid prices are proposed launch prices that a platform admin can change. Paid checkout is covered by automated tests against a faked Midtrans HTTP API; it has not yet been proven against the real Midtrans Sandbox or Production. To run the sandbox proof with your own sandbox keys, follow the [billing sandbox runbook](docs/billing-sandbox.md). Keys belong only in the local `.env` of the machine running the server, never in chat or in the repository.
+
 ## Production operations
 
 Read these guides before deploying or enabling paid subscriptions:

@@ -50,11 +50,23 @@ class InventoryEngineTest extends TestCase
         $this->assertDatabaseHas('stock_movements', ['reference' => 'OPENING-001', 'reason' => 'adjustment', 'direction' => 'in']);
     }
 
-    public function test_a_regular_workspace_member_cannot_access_inventory_adjustments(): void
+    public function test_a_regular_workspace_member_can_access_inventory_adjustments(): void
     {
-        ['tenant' => $tenant, 'actor' => $actor] = $this->inventoryContext('member');
+        ['tenant' => $tenant, 'warehouse' => $warehouse, 'product' => $product, 'actor' => $actor] = $this->inventoryContext('member');
 
-        $this->actingAs($actor)->get(route('workspaces.inventory.index', $tenant->slug))->assertForbidden();
+        $this->actingAs($actor)->get(route('workspaces.inventory.index', $tenant->slug))->assertOk();
+        $response = $this->actingAs($actor)->post(route('workspaces.inventory.adjust', $tenant->slug), [
+            'product_id' => $product->id,
+            'warehouse_id' => $warehouse->id,
+            'location_id' => $warehouse->locations()->where('code', 'DEFAULT')->value('id'),
+            'direction' => 'in',
+            'quantity' => 8,
+            'unit_cost' => 12500,
+            'reference' => 'MEMBER-OPENING-001',
+        ]);
+
+        $response->assertRedirect(route('workspaces.inventory.index', $tenant->slug));
+        $this->assertDatabaseHas('inventory_stocks', ['tenant_id' => $tenant->id, 'product_id' => $product->id, 'warehouse_id' => $warehouse->id, 'quantity' => 8]);
     }
 
     public function test_receiving_stock_updates_balance_and_creates_ledger_entry(): void

@@ -79,3 +79,13 @@ button, input, select, textarea {
     .dark input::placeholder, .dark textarea::placeholder { color: #94a3b8; }
     .dark thead, .dark .bg-slate-50 { color-scheme: dark; }
 }
+/* Keep the closed mobile drawer out of the tab order after it slides out. */
+@media (max-width: 767px) {
+    [data-sidebar] {
+        transition: transform 300ms ease-in-out, visibility 0s;
+    }
+    [data-sidebar][data-open="false"] {
+        visibility: hidden;
+        transition: transform 300ms ease-in-out, visibility 0s linear 300ms;
+    }
+}

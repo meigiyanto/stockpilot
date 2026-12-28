@@ -3,6 +3,7 @@
 @section('title', 'Branches')
 
 @section('content')
+@php($isWorkspaceOwner = auth()->user()?->isTenantOwner($tenant) ?? false)
 <div class="mx-auto max-w-6xl px-5 py-10">
     <header class="mb-8 flex flex-wrap items-center justify-between gap-4">
         <div>
@@ -10,7 +11,7 @@
             <h1 class="mt-2 text-2xl font-bold text-slate-900">Branches</h1>
             <p class="mt-1 text-sm text-slate-500">{{ $tenant->name }} · Manage business locations and their warehouses.</p>
         </div>
-        <a href="{{ route('workspaces.branches.create', $tenant->slug) }}" class="rounded-lg bg-blue-600 px-4 py-2 text-sm font-semibold text-white">Add branch</a>
+        @if ($isWorkspaceOwner)<a href="{{ route('workspaces.branches.create', $tenant->slug) }}" class="rounded-lg bg-blue-600 px-4 py-2 text-sm font-semibold text-white">Add branch</a>@endif
     </header>
 
     @if (session('status'))
@@ -32,12 +33,12 @@
                 </div>
                 <div class="flex flex-wrap gap-2">
                     <a href="{{ route('workspaces.branches.warehouses.index', [$tenant->slug, $branch->id]) }}" class="rounded-lg border border-slate-300 px-3 py-2 text-sm font-medium">Warehouses</a>
-                    <a href="{{ route('workspaces.branches.edit', [$tenant->slug, $branch->id]) }}" class="rounded-lg border border-slate-300 px-3 py-2 text-sm font-medium">Edit</a>
-                    <form method="POST" action="{{ route('workspaces.branches.destroy', [$tenant->slug, $branch->id]) }}" onsubmit="return confirm('Delete this branch?')">
+                    @if ($isWorkspaceOwner)<a href="{{ route('workspaces.branches.edit', [$tenant->slug, $branch->id]) }}" class="rounded-lg border border-slate-300 px-3 py-2 text-sm font-medium">Edit</a>@endif
+                    @if ($isWorkspaceOwner)<form method="POST" action="{{ route('workspaces.branches.destroy', [$tenant->slug, $branch->id]) }}" onsubmit="return confirm('Delete this branch?')">
                         @csrf
                         @method('DELETE')
                         <button class="rounded-lg border border-red-200 px-3 py-2 text-sm text-red-600">Delete</button>
-                    </form>
+                    </form>@endif
                 </div>
             </div>
         @empty

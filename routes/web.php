@@ -79,22 +79,20 @@ Route::middleware(['auth', 'verified'])->group(function (): void {
             Route::delete('/members/{user}', [TenantMemberController::class, 'destroy'])->name('members.destroy');
         });
 
-        Route::middleware(['tenant.owner', 'subscription.active'])->group(function (): void {
+        // Operational work and read-only master data: any workspace member.
+        Route::middleware('subscription.active')->group(function (): void {
             Route::get('/inventory', [InventoryController::class, 'index'])->name('inventory.index');
             Route::post('/inventory/adjust', [InventoryController::class, 'adjust'])->name('inventory.adjust');
-            Route::get('/audit-logs', [AuditLogController::class, 'index'])->name('audit-logs.index');
             Route::get('/reports', [ReportController::class, 'index'])->name('reports.index');
-            Route::get('/billing', [BillingController::class, 'index'])->name('billing.index');
-            Route::post('/billing/subscribe', [BillingController::class, 'subscribe'])->name('billing.subscribe');
-            Route::resource('branches', BranchController::class)->except(['show'])->scoped();
-            Route::resource('branches.warehouses', WarehouseController::class)->except(['show'])->scoped();
-            Route::resource('branches.warehouses.locations', WarehouseLocationController::class)->except(['show'])->scoped();
-            Route::resource('categories', CategoryController::class)->except(['show'])->scoped();
-            Route::resource('units', UnitController::class)->except(['show'])->scoped();
-            Route::resource('products', ProductController::class)->except(['show'])->scoped();
-            Route::resource('suppliers', SupplierController::class)->except(['show'])->scoped();
+            Route::resource('branches', BranchController::class)->only(['index'])->scoped();
+            Route::resource('branches.warehouses', WarehouseController::class)->only(['index'])->scoped();
+            Route::resource('branches.warehouses.locations', WarehouseLocationController::class)->only(['index'])->scoped();
+            Route::resource('categories', CategoryController::class)->only(['index'])->scoped();
+            Route::resource('units', UnitController::class)->only(['index'])->scoped();
+            Route::resource('products', ProductController::class)->only(['index'])->scoped();
+            Route::resource('suppliers', SupplierController::class)->only(['index'])->scoped();
+            Route::resource('customers', CustomerController::class)->only(['index'])->scoped();
             Route::resource('purchase-orders', PurchaseOrderController::class)->only(['index', 'create', 'store', 'show', 'edit', 'update'])->scoped();
-            Route::resource('customers', CustomerController::class)->except(['show'])->scoped();
             Route::resource('sales-orders', SalesOrderController::class)->only(['index', 'create', 'store', 'show', 'edit', 'update'])->scoped();
             Route::resource('stock-transfers', StockTransferController::class)->only(['index', 'create', 'store', 'show'])->scoped();
             Route::resource('stock-adjustments', StockAdjustmentController::class)->only(['index', 'create', 'store', 'show'])->scoped();
@@ -109,6 +107,21 @@ Route::middleware(['auth', 'verified'])->group(function (): void {
             Route::post('/stock-transfers/{stock_transfer}/cancel', [StockTransferController::class, 'cancel'])->scopeBindings()->name('stock-transfers.cancel');
             Route::post('/stock-adjustments/{stock_adjustment}/post', [StockAdjustmentController::class, 'post'])->scopeBindings()->name('stock-adjustments.post');
             Route::post('/stock-adjustments/{stock_adjustment}/cancel', [StockAdjustmentController::class, 'cancel'])->scopeBindings()->name('stock-adjustments.cancel');
+        });
+
+        // Master data writes, billing, and audit history: workspace owner only.
+        Route::middleware(['tenant.owner', 'subscription.active'])->group(function (): void {
+            Route::get('/audit-logs', [AuditLogController::class, 'index'])->name('audit-logs.index');
+            Route::get('/billing', [BillingController::class, 'index'])->name('billing.index');
+            Route::post('/billing/subscribe', [BillingController::class, 'subscribe'])->name('billing.subscribe');
+            Route::resource('branches', BranchController::class)->except(['index', 'show'])->scoped();
+            Route::resource('branches.warehouses', WarehouseController::class)->except(['index', 'show'])->scoped();
+            Route::resource('branches.warehouses.locations', WarehouseLocationController::class)->except(['index', 'show'])->scoped();
+            Route::resource('categories', CategoryController::class)->except(['index', 'show'])->scoped();
+            Route::resource('units', UnitController::class)->except(['index', 'show'])->scoped();
+            Route::resource('products', ProductController::class)->except(['index', 'show'])->scoped();
+            Route::resource('suppliers', SupplierController::class)->except(['index', 'show'])->scoped();
+            Route::resource('customers', CustomerController::class)->except(['index', 'show'])->scoped();
         });
     });
 });
