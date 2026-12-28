@@ -34,7 +34,7 @@
                 @endforeach
             </section>
             <section class="mt-6 grid gap-6 xl:grid-cols-2">
-                <div class="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
+                <div class="responsive-list overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
                     <div class="border-b border-slate-100 p-5"><h3 class="font-semibold">Recent Stock Movements</h3></div>
                     @forelse ($dashboard['recentMovements'] as $movement)
                         <div class="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 px-5 py-4 last:border-0">
@@ -45,7 +45,7 @@
                         <p class="p-6 text-sm text-slate-500">No inventory movements yet.</p>
                     @endforelse
                 </div>
-                <div class="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
+                <div class="responsive-list overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
                     <div class="border-b border-slate-100 p-5"><h3 class="font-semibold">Low Stock Alerts</h3><p class="mt-1 text-xs text-slate-500">Products at or below their configured reorder level.</p></div>
                     @forelse ($dashboard['lowStockProducts'] as $product)
                         <div class="flex items-center justify-between gap-3 border-b border-slate-100 px-5 py-4 last:border-0"><div><p class="font-medium text-slate-900">{{ $product->name }}</p><p class="mt-1 text-xs text-slate-500">{{ $product->sku }} · Reorder at {{ \App\Support\DecimalMath::formatLocalizedTrimmed((string) $product->reorder_level, 4, '999999999999') }}</p></div><span class="text-sm font-semibold text-amber-700">{{ \App\Support\DecimalMath::formatLocalizedTrimmed((string) $product->available_quantity, 4, '999999999999') }} on hand</span></div>

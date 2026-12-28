@@ -11,7 +11,7 @@
     </header>
     @if (session('status')) <div class="mb-5 rounded-lg bg-green-50 p-3 text-sm text-green-700">{{ session('status') }}</div> @endif
     @if ($errors->any()) <div class="mb-5 rounded-lg bg-red-50 p-3 text-sm text-red-700">{{ $errors->first() }}</div> @endif
-    <div class="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
+    <div class="responsive-list overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
         @forelse ($units as $unit)
             <div class="flex flex-wrap items-center justify-between gap-4 border-b border-slate-100 px-6 py-5 last:border-0">
                 <div><div class="flex flex-wrap items-center gap-2"><h2 class="font-semibold text-slate-900">{{ $unit->name }}</h2><span class="rounded-full bg-slate-100 px-2 py-1 text-xs text-slate-600">{{ $unit->code }}</span></div><p class="mt-1 text-sm text-slate-500">{{ $unit->symbol ?: 'No symbol' }} · {{ $unit->decimal_places }} decimal places · {{ $unit->products_count }} products · {{ ucfirst($unit->status) }}</p></div>
