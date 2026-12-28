@@ -58,6 +58,29 @@ class PlatformAdminPlanTest extends TestCase
         $this->assertDatabaseMissing('subscription_plans', ['id' => $plan->id]);
     }
 
+    public function test_plan_pages_render_platform_admin_sidebar(): void
+    {
+        $admin = User::factory()->create(['is_platform_admin' => true]);
+        $plan = SubscriptionPlan::query()->create([
+            'name' => 'Growth', 'slug' => 'growth', 'currency' => 'IDR',
+            'monthly_price' => 99000, 'is_active' => true, 'sort_order' => 1,
+        ]);
+
+        foreach ([
+            route('platform.plans.index'),
+            route('platform.plans.create'),
+            route('platform.plans.edit', $plan->id),
+        ] as $url) {
+            $this->actingAs($admin)->get($url)
+                ->assertOk()
+                ->assertSee('id="platform-sidebar"', false)
+                ->assertSee('data-sidebar-toggle', false)
+                ->assertSee('Subscription Plans')
+                ->assertSee('Back to Dashboard')
+                ->assertSee($admin->email);
+        }
+    }
+
     public function test_non_admin_cannot_access_platform_plans(): void
     {
         $user = User::factory()->create(['is_platform_admin' => false]);
@@ -67,6 +90,11 @@ class PlatformAdminPlanTest extends TestCase
         ]);
 
         $this->actingAs($user)->get(route('platform.plans.index'))
+            ->assertForbidden();
+        $this->actingAs($user)->get(route('platform.plans.create'))
+            ->assertForbidden();
+        $this->actingAs($user)
+            ->get(route('platform.plans.edit', $plan->id))
             ->assertForbidden();
         $this->actingAs($user)
             ->post(route('platform.plans.store'), $this->planPayload([
