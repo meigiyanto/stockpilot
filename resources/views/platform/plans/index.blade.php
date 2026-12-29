@@ -21,7 +21,7 @@
             <div class="table-responsive" data-responsive-table>
                 <table class="w-full min-w-[800px] text-left text-sm">
                     <thead class="bg-slate-50 text-xs uppercase text-slate-500">
-                        <tr>
+                        <tr><th class="px-5 py-3 text-center">#</th>
                             <th class="px-5 py-3">Plan</th>
                             <th class="px-5 py-3">Monthly</th>
                             <th class="px-5 py-3">Yearly</th>
@@ -33,7 +33,7 @@
                     </thead>
                     <tbody class="divide-y divide-slate-100">
                         @forelse ($plans as $plan)
-                            <tr>
+                            <tr><td class="px-5 py-4 text-center text-xs tabular-nums text-slate-500">{{ $loop->iteration + $plans->firstItem() - 1 }}</td>
                                 <td class="px-5 py-4">
                                     <p class="font-semibold">{{ $plan->name }}</p>
                                     <p class="text-xs text-slate-500">{{ $plan->slug }}</p>
@@ -69,7 +69,7 @@
                             </tr>
                         @empty
                             <tr>
-                                <td colspan="7" class="px-5 py-10 text-center text-slate-500">
+                                <td colspan="8" class="px-5 py-10 text-center text-slate-500">
                                     No subscription plans created.
                                 </td>
                             </tr>
