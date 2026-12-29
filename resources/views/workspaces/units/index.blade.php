@@ -64,5 +64,6 @@
                 <p class="p-8 text-center text-sm text-slate-500">No units yet.</p>
             @endforelse
         </div>
+        <div class="mt-4">{{ $units->links() }}</div>
     </div>
 @endsection
