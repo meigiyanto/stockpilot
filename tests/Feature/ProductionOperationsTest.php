@@ -6,6 +6,7 @@ use App\Models\SubscriptionPlan;
 use App\Models\User;
 use Illuminate\Foundation\Events\DiagnosingHealth;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\File;
@@ -51,6 +52,11 @@ class ProductionOperationsTest extends TestCase
         // The test database is SQLite; keep the resolved connection but
         // present production-shaped configuration values to the checks.
         DB::connection();
+        foreach ([storage_path(), storage_path('logs'), storage_path('framework/views'), base_path('bootstrap/cache')] as $directory) {
+            File::ensureDirectoryExists($directory);
+        }
+        $backupPath = storage_path('framework/testing/preflight-backups');
+        File::ensureDirectoryExists($backupPath);
         config([
             'app.env' => 'production',
             'app.debug' => false,
@@ -58,6 +64,7 @@ class ProductionOperationsTest extends TestCase
             'app.url' => 'https://stockpilot.example.test',
             'app.timezone' => 'UTC',
             'app.business_timezone' => 'Asia/Jakarta',
+            'stockpilot.backup_path' => $backupPath,
             'database.connections.'.config('database.default').'.driver' => 'mysql',
             'database.connections.'.config('database.default').'.timezone' => '+00:00',
             'session.driver' => 'database',
@@ -76,7 +83,8 @@ class ProductionOperationsTest extends TestCase
             'services.midtrans.is_production' => true,
         ]);
 
-        $this->artisan('stockpilot:preflight')->assertExitCode(0);
+        $exitCode = Artisan::call('stockpilot:preflight');
+        $this->assertSame(0, $exitCode, Artisan::output());
     }
 
     public function test_scheduler_registers_expiry_and_reconcile_jobs(): void
