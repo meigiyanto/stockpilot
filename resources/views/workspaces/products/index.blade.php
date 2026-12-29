@@ -68,7 +68,7 @@
             <div class="table-responsive" data-responsive-table>
                 <table class="w-full min-w-[760px] text-left text-sm">
                     <thead class="bg-slate-50 text-xs uppercase text-slate-500">
-                        <tr>
+                        <tr><th class="px-5 py-3 text-center">#</th>
                             <th class="px-5 py-3">Product</th>
                             <th class="px-5 py-3">SKU / Barcode</th>
                             <th class="px-5 py-3">Category</th>
@@ -80,7 +80,7 @@
                     </thead>
                     <tbody class="divide-y divide-slate-100">
                         @forelse ($products as $product)
-                            <tr>
+                            <tr><td class="px-5 py-4 text-center text-xs tabular-nums text-slate-500">{{ $loop->iteration + $products->firstItem() - 1 }}</td>
                                 <td class="px-5 py-4">
                                     <p class="font-semibold text-slate-900">{{ $product->name }}</p>
                                     <p class="mt-1 text-xs text-slate-500">
@@ -123,7 +123,7 @@
                             </tr>
                         @empty
                             <tr>
-                                <td colspan="7" class="px-5 py-10 text-center text-slate-500">No products found.</td>
+                                <td colspan="8" class="px-5 py-10 text-center text-slate-500">No products found.</td>
                             </tr>
                         @endforelse
                     </tbody>
