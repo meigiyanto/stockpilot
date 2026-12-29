@@ -27,49 +27,50 @@
         @endif
         <section class="mb-6 overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
             <form method="GET" class="mb-5 grid gap-3 p-4 sm:grid-cols-4">
-            <input
-                name="search"
-                value="{{ request('search') }}"
-                placeholder="Search name, SKU or barcode"
-                class="rounded-lg border-slate-300 text-sm sm:col-span-2"
-            />
-            <select name="category_id" class="rounded-lg border-slate-300 text-sm">
-                <option value="">All categories</option>
-                @foreach ($categories as $category)
-                    <option
-                        value="{{ $category->id }}"
-                        @selected((string) request('category_id') === (string) $category->id)
-                    >
-                        {{ $category->name }}
-                    </option>
-                @endforeach
-            </select>
-            <select name="status" class="rounded-lg border-slate-300 text-sm">
-                <option value="">All statuses</option>
-                <option value="active" @selected(request('status') === 'active')>Active</option>
-                <option value="inactive" @selected(request('status') === 'inactive')>Inactive</option>
-            </select>
-            <div class="flex flex-wrap gap-2 sm:col-span-4">
-                <button class="rounded-lg bg-slate-900 px-4 py-2 text-sm font-medium text-white">Filter</button>
-                <a
-                    href="{{ route('workspaces.products.index', $tenant->slug) }}"
-                    class="rounded-lg border border-slate-300 px-4 py-2 text-sm"
-                >Reset</a>
-                <a
-                    href="{{ route('workspaces.categories.index', $tenant->slug) }}"
-                    class="ml-auto rounded-lg border border-slate-300 px-4 py-2 text-sm"
-                >Categories</a>
-                <a
-                    href="{{ route('workspaces.units.index', $tenant->slug) }}"
-                    class="rounded-lg border border-slate-300 px-4 py-2 text-sm"
-                >Units</a>
-            </div>
-        </form>
+                <input
+                    name="search"
+                    value="{{ request('search') }}"
+                    placeholder="Search name, SKU or barcode"
+                    class="rounded-lg border-slate-300 text-sm sm:col-span-2"
+                />
+                <select name="category_id" class="rounded-lg border-slate-300 text-sm">
+                    <option value="">All categories</option>
+                    @foreach ($categories as $category)
+                        <option
+                            value="{{ $category->id }}"
+                            @selected((string) request('category_id') === (string) $category->id)
+                        >
+                            {{ $category->name }}
+                        </option>
+                    @endforeach
+                </select>
+                <select name="status" class="rounded-lg border-slate-300 text-sm">
+                    <option value="">All statuses</option>
+                    <option value="active" @selected(request('status') === 'active')>Active</option>
+                    <option value="inactive" @selected(request('status') === 'inactive')>Inactive</option>
+                </select>
+                <div class="flex flex-wrap gap-2 sm:col-span-4">
+                    <button class="rounded-lg bg-slate-900 px-4 py-2 text-sm font-medium text-white">Filter</button>
+                    <a
+                        href="{{ route('workspaces.products.index', $tenant->slug) }}"
+                        class="rounded-lg border border-slate-300 px-4 py-2 text-sm"
+                    >Reset</a>
+                    <a
+                        href="{{ route('workspaces.categories.index', $tenant->slug) }}"
+                        class="ml-auto rounded-lg border border-slate-300 px-4 py-2 text-sm"
+                    >Categories</a>
+                    <a
+                        href="{{ route('workspaces.units.index', $tenant->slug) }}"
+                        class="rounded-lg border border-slate-300 px-4 py-2 text-sm"
+                    >Units</a>
+                </div>
+            </form>
             <div>
                 <div class="table-responsive" data-responsive-table>
                     <table class="w-full min-w-[760px] text-left text-sm">
                         <thead class="bg-slate-50 text-xs uppercase text-slate-500">
                             <tr>
+                                <th class="px-5 py-3">#</th>
                                 <th class="px-5 py-3">Product</th>
                                 <th class="px-5 py-3">SKU / Barcode</th>
                                 <th class="px-5 py-3">Category</th>
@@ -82,6 +83,7 @@
                         <tbody class="divide-y divide-slate-100">
                             @forelse ($products as $product)
                                 <tr>
+                                    <td class="px-5 py-4">{{ $loop->iteration + $products->firstItem() - 1 }}</td>
                                     <td class="px-5 py-4">
                                         <p class="font-semibold text-slate-900">{{ $product->name }}</p>
                                         <p class="mt-1 text-xs text-slate-500">
@@ -90,7 +92,9 @@
                                     </td>
                                     <td class="px-5 py-4">
                                         <p>{{ $product->sku }}</p>
-                                        <p class="mt-1 text-xs text-slate-500">{{ $product->barcode ?: 'No barcode' }}</p>
+                                        <p class="mt-1 text-xs text-slate-500">
+                                            {{ $product->barcode ?: 'No barcode' }}
+                                        </p>
                                     </td>
                                     <td class="px-5 py-4">{{ $product->category?->name ?: 'Uncategorized' }}</td>
                                     <td class="px-5 py-4">{{ $product->unit->name }} ({{ $product->unit->code }})</td>
@@ -124,7 +128,9 @@
                                 </tr>
                             @empty
                                 <tr>
-                                    <td colspan="7" class="px-5 py-10 text-center text-slate-500">No products found.</td>
+                                    <td colspan="7" class="px-5 py-10 text-center text-slate-500">
+                                        No products found.
+                                    </td>
                                 </tr>
                             @endforelse
                         </tbody>

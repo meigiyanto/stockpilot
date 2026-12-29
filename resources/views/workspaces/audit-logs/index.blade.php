@@ -11,10 +11,7 @@
             <p class="mt-1 text-sm text-slate-500">{{ $tenant->name }} · Recorded workspace changes</p>
         </header>
         <section class="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
-            <form
-                method="GET"
-                class="mb-5 grid gap-3 p-4 sm:grid-cols-2 lg:grid-cols-4"
-            >
+            <form method="GET" class="mb-5 grid gap-3 p-4 sm:grid-cols-2 lg:grid-cols-4">
                 <label class="text-sm font-medium text-slate-700"
                     >Event<input
                         name="event"
@@ -26,7 +23,10 @@
                     >User<select name="user_id" class="mt-1 w-full rounded-lg border-slate-300 text-sm">
                         <option value="">All users</option>
                         @foreach ($users as $user)
-                            <option value="{{ $user->id }}" @selected((string) request('user_id') === (string) $user->id)>
+                            <option
+                                value="{{ $user->id }}"
+                                @selected((string) request('user_id') === (string) $user->id)
+                            >
                                 {{ $user->name }}
                             </option>
                         @endforeach</select
@@ -71,7 +71,9 @@
                             </p>
                         @endif
                         <details class="mt-3">
-                            <summary class="cursor-pointer text-xs font-medium text-blue-700">Technical details</summary>
+                            <summary class="cursor-pointer text-xs font-medium text-blue-700">
+                                Technical details
+                            </summary>
                             <dl class="mt-2 grid gap-2 rounded-lg bg-slate-50 p-3 text-xs sm:grid-cols-2">
                                 <div>
                                     <dt class="text-slate-500">IP address</dt>

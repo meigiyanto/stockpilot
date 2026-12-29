@@ -50,7 +50,8 @@
             <div class="table-responsive" data-responsive-table>
                 <table class="w-full min-w-[620px] text-left text-sm">
                     <thead class="bg-slate-50 text-xs uppercase text-slate-500">
-                        <tr><th class="px-5 py-3 text-center">#</th>
+                        <tr>
+                            <th class="px-5 py-3 text-center">#</th>
                             <th class="px-5 py-3">Product</th>
                             <th class="px-5 py-3">SKU</th>
                             <th class="px-5 py-3 text-right">Quantity</th>
@@ -58,7 +59,10 @@
                     </thead>
                     <tbody class="divide-y divide-slate-100">
                         @foreach ($items as $item)
-                            <tr><td class="px-5 py-4 text-center text-xs tabular-nums text-slate-500">{{ $loop->iteration + $items->firstItem() - 1 }}</td>
+                            <tr>
+                                <td class="px-5 py-4 text-center text-xs tabular-nums text-slate-500">
+                                    {{ $loop->iteration + $items->firstItem() - 1 }}
+                                </td>
                                 <td class="px-5 py-4 font-medium">{{ $item->product->name }}</td>
                                 <td class="px-5 py-4">{{ $item->product->sku }}</td>
                                 <td class="px-5 py-4 text-right tabular-nums">

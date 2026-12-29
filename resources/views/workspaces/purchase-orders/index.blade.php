@@ -16,7 +16,7 @@
                 class="rounded-lg bg-blue-600 px-4 py-2 text-sm font-semibold text-white"
             >Create purchase order</a>
         </header>
-        
+
         @if (session('status'))
             <div class="mb-5 rounded-lg bg-green-50 p-3 text-sm text-green-700">{{ session('status') }}</div>
         @endif
@@ -36,7 +36,7 @@
                     @endforeach</select
                 ><button class="rounded-lg bg-slate-900 px-4 py-2 text-sm text-white">Filter</button>
             </form>
-            
+
             <div>
                 <div class="table-responsive" data-responsive-table>
                     <table class="w-full min-w-[760px] text-left text-sm">

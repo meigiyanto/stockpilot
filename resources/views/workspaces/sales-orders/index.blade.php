@@ -71,7 +71,9 @@
                                 </tr>
                             @empty
                                 <tr>
-                                    <td colspan="6" class="px-5 py-10 text-center text-slate-500">No sales orders yet.</td>
+                                    <td colspan="6" class="px-5 py-10 text-center text-slate-500">
+                                        No sales orders yet.
+                                    </td>
                                 </tr>
                             @endforelse
                         </tbody>

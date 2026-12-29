@@ -32,48 +32,67 @@
                     value="{{ request('search') }}"
                     placeholder="Search supplier, code, or email"
                     class="w-full max-w-md rounded-lg border-slate-300 text-sm"
-                /><button class="rounded-lg bg-slate-900 px-4 py-2 text-sm text-white">Search</button>
+                />
+                <button class="rounded-lg bg-slate-900 px-4 py-2 text-sm text-white">Search</button>
             </form>
-            <div class="responsive-list">
-                @forelse ($suppliers as $supplier)
-                    <div class="flex flex-wrap items-center justify-between gap-4 border-b border-slate-100 px-6 py-5 last:border-0">
-                        <div class="min-w-0">
-                            <div class="flex flex-wrap items-center gap-2">
-                                <h2 class="font-semibold text-slate-900">{{ $supplier->name }}</h2>
-                                <span class="rounded-full px-2 py-1 text-xs {{ $supplier->status === 'active' ? 'bg-green-50 text-green-700' : 'bg-slate-100 text-slate-600' }}">{{ ucfirst($supplier->status) }}</span>
-                            </div>
-                            <p class="mt-1 text-sm text-slate-500">
-                                {{ $supplier->code }} · {{ $supplier->email ?: 'No email' }} · {{ $supplier->phone ?: 'No phone' }}
-                            </p>
-                            <p class="mt-1 text-xs text-slate-400">
-                                {{ $supplier->purchase_orders_count }} purchase orders
-                            </p>
-                        </div>
-                        <div class="flex gap-2">
-                            @if ($isWorkspaceOwner)
-                                <a
-                                    href="{{ route('workspaces.suppliers.edit', [$tenant->slug, $supplier->id]) }}"
-                                    class="rounded-lg border border-slate-300 px-3 py-2 text-sm"
-                                >Edit</a>
-                            @endif
-                            @if ($isWorkspaceOwner)
-                            <form
-                                method="POST"
-                                action="{{ route('workspaces.suppliers.destroy', [$tenant->slug, $supplier->id]) }}"
-                                onsubmit="return confirm('Delete this supplier?');"
-                            >
-                                @csrf
-                                @method('DELETE')
-                                <button class="rounded-lg border border-red-200 px-3 py-2 text-sm text-red-600">
-                                    Delete
-                                </button>
-                            </form>
-                            @endif
-                        </div>
-                    </div>
-                @empty
-                    <p class="p-8 text-center text-sm text-slate-500">No suppliers yet.</p>
-                @endforelse
+            <div class="table-responsive" data-responsive-table>
+                <table class="w-full min-w-[760px] text-left text-sm">
+                    <thead class="bg-slate-50 text-xs uppercase text-slate-500">
+                        <tr>
+                            <th class="px-5 py-4">#</th>
+                            <th class="px-5 py-4">Supplier Name</th>
+                            <th class="px-5 py-4">Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody class="divide-y divide-slate-100">
+                        @forelse ($suppliers as $supplier)
+                            <tr>
+                                <td class="px-5 py-4">{{ $loop->iteration + $suppliers->firstItem() - 1 }}</td>
+                                <td class="px-5 py-4">
+                                    <div>
+                                        <div class="flex flex-wrap items-center gap-2">
+                                            <h2 class="font-semibold text-slate-900">{{ $supplier->name }}</h2>
+                                            <span class="rounded-full px-2 py-1 text-xs {{ $supplier->status === 'active' ? 'bg-green-50 text-green-700' : 'bg-slate-100 text-slate-600' }}">{{ ucfirst($supplier->status) }}</span>
+                                        </div>
+                                        <p class="mt-1 text-sm text-slate-500">
+                                            {{ $supplier->code }} · {{ $supplier->email ?: 'No email' }} · {{ $supplier->phone ?: 'No phone' }}
+                                        </p>
+                                        <p class="mt-1 text-xs text-slate-400">
+                                            {{ $supplier->purchase_orders_count }} purchase orders
+                                        </p>
+                                    </div>
+                                </td>
+                                <td class="px-5 py-4">
+                                    <div class="flex gap-2">
+                                        @if ($isWorkspaceOwner)
+                                            <a
+                                                href="{{ route('workspaces.suppliers.edit', [$tenant->slug, $supplier->id]) }}"
+                                                class="rounded-lg border border-slate-300 px-3 py-2 text-sm"
+                                            >Edit</a>
+                                        @endif
+                                        @if ($isWorkspaceOwner)
+                                            <form
+                                                method="POST"
+                                                action="{{ route('workspaces.suppliers.destroy', [$tenant->slug, $supplier->id]) }}"
+                                                onsubmit="return confirm('Delete this supplier?');"
+                                            >
+                                                @csrf
+                                                @method('DELETE')
+                                                <button class="rounded-lg border border-red-200 px-3 py-2 text-sm text-red-600">
+                                                    Delete
+                                                </button>
+                                            </form>
+                                        @endif
+                                    </div>
+                                </td>
+                            </tr>
+                        @empty
+                            <tr>
+                                <td colspan="3" class="px-5 py-10 text-center text-slate-500">No suppliers yet.</td>
+                            </tr>
+                        @endforelse
+                    </tbody>
+                </table>
             </div>
             <div class="mt-4">@include('components.table-pagination', ['paginator' => $suppliers])</div>
         </section>

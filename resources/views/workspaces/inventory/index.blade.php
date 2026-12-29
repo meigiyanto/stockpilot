@@ -3,7 +3,6 @@
 @section('title', 'Inventory')
 
 @section('content')
-    @php $i = 1; @endphp
     <div class="mx-auto max-w-7xl px-5 py-10">
         <header class="mb-8 flex flex-wrap items-center justify-between gap-4">
             <div>
@@ -15,7 +14,7 @@
                 </p>
             </div>
         </header>
-        
+
         @if (session('status'))
             <div class="mb-5 rounded-lg bg-green-50 p-3 text-sm text-green-700">{{ session('status') }}</div>
         @endif
@@ -66,7 +65,10 @@
                     </thead>
                     <tbody class="divide-y divide-slate-100">
                         @forelse ($productStocks as $product)
-                            <tr><td class="px-5 py-4 text-center text-xs tabular-nums text-slate-500">{{ $loop->iteration + $productStocks->firstItem() - 1 }}</td>
+                            <tr>
+                                <td class="px-5 py-4 text-center text-xs tabular-nums text-slate-500">
+                                    {{ $loop->iteration + $productStocks->firstItem() - 1 }}
+                                </td>
                                 <td class="px-5 py-4 font-medium text-slate-900">{{ $product->name }}</td>
                                 <td class="px-5 py-4">{{ $product->sku }}</td>
                                 <td class="px-5 py-4 text-right font-semibold tabular-nums">
@@ -209,7 +211,8 @@
             <div class="table-responsive" data-responsive-table>
                 <table class="w-full min-w-[820px] text-left text-sm">
                     <thead class="bg-slate-50 text-xs uppercase text-slate-500">
-                        <tr><th class="px-5 py-3 text-center">#</th>
+                        <tr>
+                            <th class="px-5 py-3 text-center">#</th>
                             <th class="px-5 py-3">Product</th>
                             <th class="px-5 py-3">SKU</th>
                             <th class="px-5 py-3">Warehouse</th>
@@ -220,7 +223,10 @@
                     </thead>
                     <tbody class="divide-y divide-slate-100">
                         @forelse ($stocks as $stock)
-                            <tr><td class="px-5 py-4 text-center text-xs tabular-nums text-slate-500">{{ $loop->iteration + $stocks->firstItem() - 1 }}</td>
+                            <tr>
+                                <td class="px-5 py-4 text-center text-xs tabular-nums text-slate-500">
+                                    {{ $loop->iteration + $stocks->firstItem() - 1 }}
+                                </td>
                                 <td class="px-5 py-4 font-medium text-slate-900">{{ $stock->product->name }}</td>
                                 <td class="px-5 py-4">{{ $stock->product->sku }}</td>
                                 <td class="px-5 py-4">{{ $stock->warehouse->name }}</td>
@@ -252,7 +258,8 @@
             <div class="table-responsive" data-responsive-table>
                 <table class="w-full min-w-[820px] text-left text-sm">
                     <thead class="bg-slate-50 text-xs uppercase text-slate-500">
-                        <tr><th class="px-5 py-3 text-center">#</th>
+                        <tr>
+                            <th class="px-5 py-3 text-center">#</th>
                             <th class="px-5 py-3">Date</th>
                             <th class="px-5 py-3">Product</th>
                             <th class="px-5 py-3">Warehouse</th>
@@ -265,7 +272,10 @@
                     </thead>
                     <tbody class="divide-y divide-slate-100">
                         @forelse ($movements as $movement)
-                            <tr><td class="px-5 py-4 text-center text-xs tabular-nums text-slate-500">{{ $loop->iteration + $movements->firstItem() - 1 }}</td>
+                            <tr>
+                                <td class="px-5 py-4 text-center text-xs tabular-nums text-slate-500">
+                                    {{ $loop->iteration + $movements->firstItem() - 1 }}
+                                </td>
                                 <td class="px-5 py-4">
                                     {{ $movement->created_at->timezone(config('app.business_timezone'))->format('d M Y H:i') }}
                                 </td>

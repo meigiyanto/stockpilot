@@ -72,7 +72,8 @@
             <div class="table-responsive" data-responsive-table>
                 <table class="w-full min-w-[820px] text-left text-sm">
                     <thead class="bg-slate-50 text-xs uppercase text-slate-500">
-                        <tr><th class="px-5 py-3 text-center">#</th>
+                        <tr>
+                            <th class="px-5 py-3 text-center">#</th>
                             <th class="px-5 py-3">Product</th>
                             <th class="px-5 py-3">SKU</th>
                             <th class="px-5 py-3">Warehouse</th>
@@ -84,7 +85,10 @@
                     </thead>
                     <tbody class="divide-y divide-slate-100">
                         @forelse ($inventoryRows as $row)
-                            <tr><td class="px-5 py-4 text-center text-xs tabular-nums text-slate-500">{{ $loop->iteration + $inventoryRows->firstItem() - 1 }}</td>
+                            <tr>
+                                <td class="px-5 py-4 text-center text-xs tabular-nums text-slate-500">
+                                    {{ $loop->iteration + $inventoryRows->firstItem() - 1 }}
+                                </td>
                                 <td class="px-5 py-4 font-medium">{{ $row->product_name }}</td>
                                 <td class="px-5 py-4">{{ $row->sku }}</td>
                                 <td class="px-5 py-4">{{ $row->warehouse_name }}</td>
@@ -118,7 +122,8 @@
             <div class="table-responsive" data-responsive-table>
                 <table class="w-full min-w-[850px] text-left text-sm">
                     <thead class="bg-slate-50 text-xs uppercase text-slate-500">
-                        <tr><th class="px-5 py-3 text-center">#</th>
+                        <tr>
+                            <th class="px-5 py-3 text-center">#</th>
                             <th class="px-5 py-3">Date</th>
                             <th class="px-5 py-3">Product</th>
                             <th class="px-5 py-3">Warehouse / Location</th>
@@ -130,7 +135,10 @@
                     </thead>
                     <tbody class="divide-y divide-slate-100">
                         @forelse ($movements as $movement)
-                            <tr><td class="px-5 py-4 text-center text-xs tabular-nums text-slate-500">{{ $loop->iteration + $movements->firstItem() - 1 }}</td>
+                            <tr>
+                                <td class="px-5 py-4 text-center text-xs tabular-nums text-slate-500">
+                                    {{ $loop->iteration + $movements->firstItem() - 1 }}
+                                </td>
                                 <td class="px-5 py-4">
                                     {{ $movement->created_at->timezone(config('app.business_timezone'))->format('d M Y H:i') }}
                                 </td>
@@ -169,7 +177,8 @@
                 <div class="table-responsive" data-responsive-table>
                     <table class="w-full min-w-[520px] text-left text-sm">
                         <thead class="bg-slate-50 text-xs uppercase text-slate-500">
-                            <tr><th class="px-5 py-3 text-center">#</th>
+                            <tr>
+                                <th class="px-5 py-3 text-center">#</th>
                                 <th class="px-5 py-3">Order</th>
                                 <th class="px-5 py-3">Customer</th>
                                 <th class="px-5 py-3">Fulfilled</th>
@@ -178,7 +187,10 @@
                         </thead>
                         <tbody class="divide-y divide-slate-100">
                             @forelse ($salesOrders as $order)
-                                <tr><td class="px-5 py-4 text-center text-xs tabular-nums text-slate-500">{{ $loop->iteration + $salesOrders->firstItem() - 1 }}</td>
+                                <tr>
+                                    <td class="px-5 py-4 text-center text-xs tabular-nums text-slate-500">
+                                        {{ $loop->iteration + $salesOrders->firstItem() - 1 }}
+                                    </td>
                                     <td class="px-5 py-4">{{ $order->order_number }}</td>
                                     <td class="px-5 py-4">{{ $order->customer->name }}</td>
                                     <td class="px-5 py-4">
@@ -207,7 +219,8 @@
                 <div class="table-responsive" data-responsive-table>
                     <table class="w-full min-w-[520px] text-left text-sm">
                         <thead class="bg-slate-50 text-xs uppercase text-slate-500">
-                            <tr><th class="px-5 py-3 text-center">#</th>
+                            <tr>
+                                <th class="px-5 py-3 text-center">#</th>
                                 <th class="px-5 py-3">Order</th>
                                 <th class="px-5 py-3">Supplier</th>
                                 <th class="px-5 py-3">Status</th>
@@ -216,7 +229,10 @@
                         </thead>
                         <tbody class="divide-y divide-slate-100">
                             @forelse ($purchaseOrders as $order)
-                                <tr><td class="px-5 py-4 text-center text-xs tabular-nums text-slate-500">{{ $loop->iteration + $purchaseOrders->firstItem() - 1 }}</td>
+                                <tr>
+                                    <td class="px-5 py-4 text-center text-xs tabular-nums text-slate-500">
+                                        {{ $loop->iteration + $purchaseOrders->firstItem() - 1 }}
+                                    </td>
                                     <td class="px-5 py-4">{{ $order->order_number }}</td>
                                     <td class="px-5 py-4">{{ $order->supplier->name }}</td>
                                     <td class="px-5 py-4">{{ ucfirst(str_replace('_', ' ', $order->status)) }}</td>
