@@ -119,6 +119,7 @@ class BranchManagementTest extends TestCase
             'name' => 'Duplicate Branch',
         ]);
     }
+
     public function test_branch_list_is_paginated_and_keeps_query_parameters(): void
     {
         $owner = User::factory()->create();
@@ -136,5 +137,4 @@ class BranchManagementTest extends TestCase
         $this->assertSame(20, $branches->perPage());
         $this->assertCount(1, $branches->items());
     }
-
 }
