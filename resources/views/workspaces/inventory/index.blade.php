@@ -66,7 +66,6 @@
                     <tbody class="divide-y divide-slate-100">
                         @forelse ($productStocks as $product)
                             <tr><td class="px-5 py-4 text-center text-xs tabular-nums text-slate-500">{{ $loop->iteration + $productStocks->firstItem() - 1 }}</td>
-                                <td class="px-5">{{ $loop->iteration + $productStocks->firstItem() - 1 }}</td>
                                 <td class="px-5 py-4 font-medium text-slate-900">{{ $product->name }}</td>
                                 <td class="px-5 py-4">{{ $product->sku }}</td>
                                 <td class="px-5 py-4 text-right font-semibold tabular-nums">
