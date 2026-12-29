@@ -18,6 +18,25 @@ class InventoryController extends Controller
 {
     public function index(Request $request, Tenant $tenant): View
     {
+        $stockTotalSql = '(SELECT COALESCE(SUM(inventory_stocks.quantity), 0) FROM inventory_stocks WHERE inventory_stocks.product_id = products.id AND inventory_stocks.tenant_id = ?)';
+
+        $productStocks = Product::query()
+            ->with('unit')
+            ->withSum(['inventoryStocks as total_stock' => fn ($query) => $query->where('tenant_id', $tenant->id)], 'quantity')
+            ->where('tenant_id', $tenant->id)
+            ->where('status', 'active')
+            ->where('track_inventory', true)
+            ->when($request->filled('product_search'), function ($query) use ($request): void {
+                $search = $request->string('product_search')->toString();
+                $query->where(fn ($products) => $products->where('name', 'like', "%{$search}%")->orWhere('sku', 'like', "%{$search}%"));
+            })
+            ->when($request->input('stock_status') === 'in_stock', fn ($query) => $query->whereRaw($stockTotalSql.' > products.reorder_level', [$tenant->id]))
+            ->when($request->input('stock_status') === 'low_stock', fn ($query) => $query->whereRaw($stockTotalSql.' > 0 AND '.$stockTotalSql.' <= products.reorder_level', [$tenant->id, $tenant->id]))
+            ->when($request->input('stock_status') === 'out_of_stock', fn ($query) => $query->whereRaw($stockTotalSql.' <= 0', [$tenant->id]))
+            ->orderBy('name')
+            ->paginate(20, ['*'], 'products_page')
+            ->withQueryString();
+
         $stocks = InventoryStock::query()
             ->with(['product.unit', 'warehouse.branch', 'location'])
             ->where('tenant_id', $tenant->id)
@@ -48,7 +67,7 @@ class InventoryController extends Controller
         $movements = StockMovement::query()->with(['product.unit', 'warehouse', 'location', 'creator'])
             ->where('tenant_id', $tenant->id)->latest()->limit(10)->get();
 
-        return view('workspaces.inventory.index', compact('tenant', 'stocks', 'warehouses', 'locations', 'movements'));
+        return view('workspaces.inventory.index', compact('tenant', 'productStocks', 'stocks', 'warehouses', 'locations', 'movements'));
     }
 
     public function adjust(Request $request, Tenant $tenant, InventoryService $inventory): RedirectResponse
