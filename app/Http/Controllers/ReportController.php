@@ -50,7 +50,7 @@ class ReportController extends Controller
                 'inventory_stocks.updated_at',
             ])
             ->orderBy('products.name')
-            ->paginate(15, ['*'], 'inventory_page')
+            ->paginate(10, ['*'], 'inventory_page')
             ->withQueryString();
 
         $movements = StockMovement::query()
@@ -61,7 +61,7 @@ class ReportController extends Controller
             ->when($filters['warehouse_id'] ?? null, fn ($query, $warehouseId) => $query->where('warehouse_id', $warehouseId))
             ->when($filters['direction'] ?? null, fn ($query, $direction) => $query->where('direction', $direction))
             ->latest()
-            ->paginate(15, ['*'], 'movement_page')
+            ->paginate(10, ['*'], 'movement_page')
             ->withQueryString();
 
         $salesOrders = $tenant->salesOrders()
