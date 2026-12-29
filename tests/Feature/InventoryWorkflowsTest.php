@@ -60,7 +60,8 @@ class InventoryWorkflowsTest extends TestCase
 
     public function test_stock_overview_can_filter_products_that_are_out_of_stock(): void
     {
-        ['tenant' => $tenant, 'product' => $product, 'actor' => $actor] = $this->inventoryContext();
+        ['tenant' => $tenant, 'sourceWarehouse' => $warehouse, 'product' => $product, 'actor' => $actor] = $this->inventoryContext();
+        app(InventoryService::class)->receive($tenant, $product, $warehouse, 5, $actor, 'receipt', 100);
         Product::factory()->forTenant($tenant)->create([
             'name' => 'Another No Stock Product', 'sku' => 'NO-STOCK-002', 'track_inventory' => true,
         ]);
