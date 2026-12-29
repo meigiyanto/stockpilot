@@ -235,16 +235,14 @@ class SalesOrderController extends Controller
             ->with('status', 'Sales order draft updated successfully.');
     }
 
-    public function show(Tenant $tenant, SalesOrder $salesOrder): View
-    {
-        $salesOrder->load(['customer', 'warehouse', 'location', 'creator', 'items.product.unit']);
+            $salesOrder->load(['customer', 'warehouse', 'location', 'creator']);
+        $items = $salesOrder->items()->with('product.unit')->orderBy('id')->paginate(20)->withQueryString();
 
         return view('workspaces.sales-orders.show', [
             'tenant' => $tenant,
             'order' => $salesOrder,
+            'items' => $items,
         ]);
-    }
-
     public function confirm(Tenant $tenant, SalesOrder $salesOrder): RedirectResponse
     {
         DB::transaction(function () use ($tenant, $salesOrder): void {
