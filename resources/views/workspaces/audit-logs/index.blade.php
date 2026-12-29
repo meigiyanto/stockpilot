@@ -93,6 +93,6 @@
                 <p class="p-10 text-center text-sm text-slate-500">No audit events match these filters.</p>
             @endforelse
         </div>
-        <div class="mt-4">{{ $logs->links() }}</div>
+        <div class="mt-4">@include('components.table-pagination', ['paginator' => $logs])</div>
     </div>
 @endsection
