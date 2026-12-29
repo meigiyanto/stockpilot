@@ -56,6 +56,7 @@
             @forelse ($logs as $log)
                 <article class="border-b border-slate-100 px-5 py-4 last:border-0">
                     <div class="flex flex-wrap items-start justify-between gap-3">
+                        <span class="inline-flex h-7 min-w-7 shrink-0 items-center justify-center rounded-md bg-slate-100 px-2 text-xs font-semibold tabular-nums text-slate-600">{{ $loop->iteration + $logs->firstItem() - 1 }}</span>
                         <div>
                             <h2 class="font-semibold text-slate-900">{{ $log->event }}</h2>
                             <p class="mt-1 text-sm text-slate-500">
