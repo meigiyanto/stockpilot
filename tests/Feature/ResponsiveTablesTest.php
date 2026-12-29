@@ -25,7 +25,7 @@ class ResponsiveTablesTest extends TestCase
         [$tenant, $owner] = $this->workspaceOwner();
 
         foreach ([
-            'workspaces.inventory.index' => 2,
+            'workspaces.inventory.index' => 3,
             'workspaces.reports.index' => 4,
             'workspaces.products.index' => 1,
             'workspaces.purchase-orders.index' => 1,
