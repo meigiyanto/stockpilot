@@ -51,6 +51,7 @@
             <div class="divide-y divide-slate-100">
                 @foreach ($members as $member)
                     <div class="flex flex-wrap items-center justify-between gap-4 px-6 py-4">
+                    <span class="inline-flex h-8 min-w-8 shrink-0 items-center justify-center rounded-md bg-slate-100 px-2 text-xs font-semibold tabular-nums text-slate-600">{{ $loop->iteration + $members->firstItem() - 1 }}</span>
                         <div class="min-w-0">
                             <p class="font-medium text-slate-900">{{ $member->name }}</p>
                             <p class="text-sm text-slate-500">{{ $member->email }}</p>
