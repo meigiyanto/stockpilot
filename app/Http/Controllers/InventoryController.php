@@ -34,7 +34,7 @@ class InventoryController extends Controller
             ->when($request->input('stock_status') === 'low_stock', fn ($query) => $query->whereRaw($stockTotalSql.' > 0 AND '.$stockTotalSql.' <= products.reorder_level', [$tenant->id, $tenant->id]))
             ->when($request->input('stock_status') === 'out_of_stock', fn ($query) => $query->whereRaw($stockTotalSql.' <= 0', [$tenant->id]))
             ->orderBy('name')
-            ->paginate(20, ['*'], 'products_page')
+            ->paginate(10, ['*'], 'products_page')
             ->withQueryString();
 
         $stocks = InventoryStock::query()
@@ -47,7 +47,7 @@ class InventoryController extends Controller
             ->when($request->filled('warehouse_id'), fn ($query) => $query->where('warehouse_id', $request->integer('warehouse_id')))
             ->when($request->filled('location_id'), fn ($query) => $query->where('location_id', $request->integer('location_id')))
             ->orderBy('product_id')
-            ->paginate(20)
+            ->paginate(10)
             ->withQueryString();
 
         $warehouses = $tenant->branches()
@@ -65,7 +65,7 @@ class InventoryController extends Controller
             ->orderBy('code')
             ->get();
         $movements = StockMovement::query()->with(['product.unit', 'warehouse', 'location', 'creator'])
-            ->where('tenant_id', $tenant->id)->latest()->paginate(20, ['*'], 'movements_page')->withQueryString();
+            ->where('tenant_id', $tenant->id)->latest()->paginate(10, ['*'], 'movements_page')->withQueryString();
 
         return view('workspaces.inventory.index', compact('tenant', 'productStocks', 'stocks', 'warehouses', 'locations', 'movements'));
     }
