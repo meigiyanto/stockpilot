@@ -109,7 +109,7 @@
                     </tbody>
                 </table>
             </div>
-            <div class="p-4">{{ $inventoryRows->links() }}</div>
+            <div class="p-4">@include('components.table-pagination', ['paginator' => $inventoryRows])</div>
         </section>
         <section class="mb-6 overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
             <div class="border-b border-slate-100 p-5">
@@ -159,7 +159,7 @@
                     </tbody>
                 </table>
             </div>
-            <div class="p-4">{{ $movements->links() }}</div>
+            <div class="p-4">@include('components.table-pagination', ['paginator' => $movements])</div>
         </section>
         <div class="grid gap-6 xl:grid-cols-2">
             <section class="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
@@ -198,7 +198,7 @@
                         </tbody>
                     </table>
                 </div>
-                <div class="p-4">{{ $salesOrders->links() }}</div>
+                <div class="p-4">@include('components.table-pagination', ['paginator' => $salesOrders])</div>
             </section>
             <section class="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
                 <div class="border-b border-slate-100 p-5">
@@ -234,7 +234,7 @@
                         </tbody>
                     </table>
                 </div>
-                <div class="p-4">{{ $purchaseOrders->links() }}</div>
+                <div class="p-4">@include('components.table-pagination', ['paginator' => $purchaseOrders])</div>
             </section>
         </div>
     </div>
