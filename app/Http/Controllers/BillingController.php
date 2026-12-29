@@ -48,7 +48,7 @@ class BillingController extends Controller
             ->first();
 
         $plans = SubscriptionPlan::query()->where('is_active', true)->orderBy('sort_order')->orderBy('monthly_price')->get();
-        $payments = $tenant->payments()->latest()->paginate(20)->withQueryString();
+        $payments = $tenant->payments()->latest()->paginate(10)->withQueryString();
 
         return view('workspaces.billing.index', compact('tenant', 'subscription', 'upcomingSubscription', 'hasPrepaidPaidPeriods', 'pendingSubscription', 'plans', 'payments'));
     }

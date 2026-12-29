@@ -32,6 +32,7 @@
         <div class="responsive-list overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
             @forelse ($warehouses as $warehouse)
                 <div class="flex flex-wrap items-center justify-between gap-4 border-b border-slate-100 px-6 py-5 last:border-0">
+                    <span class="inline-flex h-8 min-w-8 shrink-0 items-center justify-center rounded-md bg-slate-100 px-2 text-xs font-semibold tabular-nums text-slate-600">{{ $loop->iteration + $warehouses->firstItem() - 1 }}</span>
                     <div class="min-w-0">
                         <div class="flex flex-wrap items-center gap-2">
                             <h2 class="font-semibold text-slate-900">{{ $warehouse->name }}</h2>

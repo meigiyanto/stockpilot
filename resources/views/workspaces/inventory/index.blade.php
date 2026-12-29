@@ -66,8 +66,7 @@
                     </thead>
                     <tbody class="divide-y divide-slate-100">
                         @forelse ($productStocks as $product)
-                            <tr>
-                                <td class="px-5">{{ $i++ }}</td>
+                            <tr><td class="px-5 py-4 text-center text-xs tabular-nums text-slate-500">{{ $loop->iteration + $productStocks->firstItem() - 1 }}</td>
                                 <td class="px-5 py-4 font-medium text-slate-900">{{ $product->name }}</td>
                                 <td class="px-5 py-4">{{ $product->sku }}</td>
                                 <td class="px-5 py-4 text-right font-semibold tabular-nums">
@@ -83,7 +82,7 @@
                             </tr>
                         @empty
                             <tr>
-                                <td colspan="5" class="px-5 py-10 text-center text-slate-500">
+                                <td colspan="6" class="px-5 py-10 text-center text-slate-500">
                                     No active products with inventory tracking match this filter.
                                 </td>
                             </tr>
@@ -210,7 +209,7 @@
             <div class="table-responsive" data-responsive-table>
                 <table class="w-full min-w-[820px] text-left text-sm">
                     <thead class="bg-slate-50 text-xs uppercase text-slate-500">
-                        <tr>
+                        <tr><th class="px-5 py-3 text-center">#</th>
                             <th class="px-5 py-3">Product</th>
                             <th class="px-5 py-3">SKU</th>
                             <th class="px-5 py-3">Warehouse</th>
@@ -221,7 +220,7 @@
                     </thead>
                     <tbody class="divide-y divide-slate-100">
                         @forelse ($stocks as $stock)
-                            <tr>
+                            <tr><td class="px-5 py-4 text-center text-xs tabular-nums text-slate-500">{{ $loop->iteration + $stocks->firstItem() - 1 }}</td>
                                 <td class="px-5 py-4 font-medium text-slate-900">{{ $stock->product->name }}</td>
                                 <td class="px-5 py-4">{{ $stock->product->sku }}</td>
                                 <td class="px-5 py-4">{{ $stock->warehouse->name }}</td>
@@ -235,7 +234,7 @@
                             </tr>
                         @empty
                             <tr>
-                                <td colspan="6" class="px-5 py-10 text-center text-slate-500">
+                                <td colspan="7" class="px-5 py-10 text-center text-slate-500">
                                     No stock balances yet.
                                 </td>
                             </tr>
@@ -253,7 +252,7 @@
             <div class="table-responsive" data-responsive-table>
                 <table class="w-full min-w-[820px] text-left text-sm">
                     <thead class="bg-slate-50 text-xs uppercase text-slate-500">
-                        <tr>
+                        <tr><th class="px-5 py-3 text-center">#</th>
                             <th class="px-5 py-3">Date</th>
                             <th class="px-5 py-3">Product</th>
                             <th class="px-5 py-3">Warehouse</th>
@@ -266,7 +265,7 @@
                     </thead>
                     <tbody class="divide-y divide-slate-100">
                         @forelse ($movements as $movement)
-                            <tr>
+                            <tr><td class="px-5 py-4 text-center text-xs tabular-nums text-slate-500">{{ $loop->iteration + $movements->firstItem() - 1 }}</td>
                                 <td class="px-5 py-4">
                                     {{ $movement->created_at->timezone(config('app.business_timezone'))->format('d M Y H:i') }}
                                 </td>
@@ -284,7 +283,7 @@
                             </tr>
                         @empty
                             <tr>
-                                <td colspan="8" class="px-5 py-10 text-center text-slate-500">
+                                <td colspan="9" class="px-5 py-10 text-center text-slate-500">
                                     No stock movements recorded.
                                 </td>
                             </tr>

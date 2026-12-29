@@ -19,7 +19,7 @@ class TenantMemberController extends Controller
 
         return view('workspaces.members.index', [
             'tenant' => $tenant,
-            'members' => $tenant->users()->orderBy('users.name')->paginate(20)->withQueryString(),
+            'members' => $tenant->users()->orderBy('users.name')->paginate(10)->withQueryString(),
         ]);
     }
 

@@ -16,7 +16,7 @@ class BranchController extends Controller
     {
         return view('workspaces.branches.index', [
             'tenant' => $tenant,
-            'branches' => $tenant->branches()->withCount('warehouses')->orderBy('name')->paginate(20)->withQueryString(),
+            'branches' => $tenant->branches()->withCount('warehouses')->orderBy('name')->paginate(10)->withQueryString(),
         ]);
     }
 

@@ -15,7 +15,7 @@ class CategoryController extends Controller
     {
         return view('workspaces.categories.index', [
             'tenant' => $tenant,
-            'categories' => $tenant->categories()->withCount('products')->orderBy('name')->paginate(20)->withQueryString(),
+            'categories' => $tenant->categories()->withCount('products')->orderBy('name')->paginate(10)->withQueryString(),
         ]);
     }
 
