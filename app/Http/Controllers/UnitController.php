@@ -16,7 +16,7 @@ class UnitController extends Controller
     {
         return view('workspaces.units.index', [
             'tenant' => $tenant,
-            'units' => $tenant->units()->withCount('products')->orderBy('name')->get(),
+            'units' => $tenant->units()->withCount('products')->orderBy('name')->paginate(20)->withQueryString(),
         ]);
     }
 
