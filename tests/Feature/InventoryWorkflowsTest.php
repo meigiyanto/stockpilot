@@ -65,11 +65,13 @@ class InventoryWorkflowsTest extends TestCase
             'name' => 'Another No Stock Product', 'sku' => 'NO-STOCK-002', 'track_inventory' => true,
         ]);
 
-        $this->actingAs($actor)
+        $response = $this->actingAs($actor)
             ->get(route('workspaces.inventory.index', [$tenant->slug, 'stock_status' => 'out_of_stock']))
             ->assertOk()
-            ->assertSee('Another No Stock Product')
-            ->assertDontSee($product->name);
+            ->assertSee('Another No Stock Product');
+
+        $visibleProductIds = $response->viewData('productStocks')->pluck('id');
+        $this->assertNotContains($product->id, $visibleProductIds->all());
     }
 
     public function test_stock_transfer_and_stock_adjustment_create_pages_load_their_locations(): void
