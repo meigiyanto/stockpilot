@@ -205,4 +205,23 @@ class InventoryWorkflowsTest extends TestCase
         $this->assertSame('4.5000', $adjustment->items()->firstOrFail()->fresh()->difference);
         $this->assertSame('in', StockMovement::query()->latest('id')->value('direction'));
     }
+    public function test_stock_movements_are_paginated_independently_from_inventory_tables(): void
+    {
+        ['tenant' => $tenant, 'sourceWarehouse' => $warehouse, 'product' => $product,
+            'actor' => $actor] = $this->inventoryContext();
+
+        for ($index = 0; $index < 21; $index++) {
+            app(InventoryService::class)->receive($tenant, $product, $warehouse, 1, $actor, 'receipt', 100);
+        }
+
+        $response = $this->actingAs($actor)
+            ->get(route('workspaces.inventory.index', [$tenant->slug, 'movements_page' => 2]))
+            ->assertOk();
+
+        $movements = $response->viewData('movements');
+        $this->assertSame('movements_page', $movements->getPageName());
+        $this->assertSame(2, $movements->currentPage());
+        $this->assertCount(1, $movements->items());
+    }
+
 }
