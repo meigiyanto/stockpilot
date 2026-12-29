@@ -171,7 +171,7 @@
             <div class="table-responsive" data-responsive-table>
                 <table class="w-full min-w-[640px] text-left text-sm">
                     <thead class="bg-slate-50 text-xs uppercase text-slate-500">
-                        <tr>
+                        <tr><th class="px-5 py-3 text-center">#</th>
                             <th class="px-5 py-3">Order ID</th>
                             <th class="px-5 py-3">Created</th>
                             <th class="px-5 py-3">Amount</th>
@@ -181,7 +181,7 @@
                     </thead>
                     <tbody class="divide-y divide-slate-100">
                         @forelse ($payments as $payment)
-                            <tr>
+                            <tr><td class="px-5 py-4 text-center text-xs tabular-nums text-slate-500">{{ $loop->iteration + $payments->firstItem() - 1 }}</td>
                                 <td class="px-5 py-4 font-mono text-xs">{{ $payment->order_id }}</td>
                                 <td class="px-5 py-4">
                                     {{ $payment->created_at->timezone(config('app.business_timezone'))->format('d M Y H:i') }}
@@ -194,7 +194,7 @@
                             </tr>
                         @empty
                             <tr>
-                                <td colspan="5" class="px-5 py-8 text-center text-slate-500">No payments yet.</td>
+                                <td colspan="6" class="px-5 py-8 text-center text-slate-500">No payments yet.</td>
                             </tr>
                         @endforelse
                     </tbody>
