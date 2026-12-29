@@ -77,6 +77,7 @@
                     </tbody>
                 </table>
             </div>
+            <div class="p-4">{{ $plans->links() }}</div>
         </div>
     </div>
 @endsection
