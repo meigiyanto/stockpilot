@@ -77,7 +77,7 @@
                     </tbody>
                 </table>
             </div>
-            <div class="p-4">{{ $plans->links() }}</div>
+            <div class="p-4">@include('components.table-pagination', ['paginator' => $plans])</div>
         </div>
     </div>
 @endsection
