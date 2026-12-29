@@ -3,6 +3,7 @@
 @section('title', 'Inventory')
 
 @section('content')
+    @php $i = 1; @endphp
     <div class="mx-auto max-w-7xl px-5 py-10">
         <header class="mb-8 flex flex-wrap items-center justify-between gap-4">
             <div>
@@ -54,6 +55,7 @@
                 <table class="w-full min-w-[720px] text-left text-sm">
                     <thead class="bg-slate-50 text-xs uppercase text-slate-500">
                         <tr>
+                            <th class="px-5">#</th>
                             <th class="px-5 py-3">Product</th>
                             <th class="px-5 py-3">SKU</th>
                             <th class="px-5 py-3 text-right">Total stock</th>
@@ -64,6 +66,7 @@
                     <tbody class="divide-y divide-slate-100">
                         @forelse ($productStocks as $product)
                             <tr>
+                                <td class="px-5">{{ $i++ }}</td>
                                 <td class="px-5 py-4 font-medium text-slate-900">{{ $product->name }}</td>
                                 <td class="px-5 py-4">{{ $product->sku }}</td>
                                 <td class="px-5 py-4 text-right font-semibold tabular-nums">
