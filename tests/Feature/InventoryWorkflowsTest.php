@@ -34,6 +34,44 @@ class InventoryWorkflowsTest extends TestCase
         return compact('tenant', 'sourceWarehouse', 'destinationWarehouse', 'sourceLocation', 'destinationLocation', 'product', 'actor');
     }
 
+    public function test_stock_overview_lists_products_with_and_without_stock(): void
+    {
+        ['tenant' => $tenant, 'sourceWarehouse' => $warehouse, 'product' => $stockedProduct,
+            'actor' => $actor] = $this->inventoryContext();
+        $stockedProduct->update(['reorder_level' => 2]);
+        $outOfStockProduct = Product::factory()->forTenant($tenant)->create([
+            'name' => 'Product Without Stock', 'sku' => 'NO-STOCK-001', 'track_inventory' => true,
+        ]);
+        $lowStockProduct = Product::factory()->forTenant($tenant)->create([
+            'name' => 'Low Stock Product', 'sku' => 'LOW-STOCK-001', 'track_inventory' => true, 'reorder_level' => 5,
+        ]);
+        app(InventoryService::class)->receive($tenant, $stockedProduct, $warehouse, 10, $actor, 'receipt', 100);
+        app(InventoryService::class)->receive($tenant, $lowStockProduct, $warehouse, 2, $actor, 'receipt', 100);
+
+        $this->actingAs($actor)->get(route('workspaces.inventory.index', $tenant->slug))
+            ->assertOk()
+            ->assertSee('Stock overview')
+            ->assertSee('Product Without Stock')
+            ->assertSee('Low Stock Product')
+            ->assertSee('In stock')
+            ->assertSee('Low stock')
+            ->assertSee('Out of stock');
+    }
+
+    public function test_stock_overview_can_filter_products_that_are_out_of_stock(): void
+    {
+        ['tenant' => $tenant, 'product' => $product, 'actor' => $actor] = $this->inventoryContext();
+        Product::factory()->forTenant($tenant)->create([
+            'name' => 'Another No Stock Product', 'sku' => 'NO-STOCK-002', 'track_inventory' => true,
+        ]);
+
+        $this->actingAs($actor)
+            ->get(route('workspaces.inventory.index', [$tenant->slug, 'stock_status' => 'out_of_stock']))
+            ->assertOk()
+            ->assertSee('Another No Stock Product')
+            ->assertDontSee($product->name);
+    }
+
     public function test_stock_transfer_and_stock_adjustment_create_pages_load_their_locations(): void
     {
         ['tenant' => $tenant, 'actor' => $actor] = $this->inventoryContext();
