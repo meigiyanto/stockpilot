@@ -84,7 +84,7 @@
                     </div>
                 @endforeach
             </div>
-            <div class="mt-4">{{ $members->links() }}</div>
+            <div class="mt-4">@include('components.table-pagination', ['paginator' => $members])</div>
         </section>
     </div>
 @endsection
