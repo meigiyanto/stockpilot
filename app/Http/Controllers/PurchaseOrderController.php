@@ -239,16 +239,14 @@ class PurchaseOrderController extends Controller
             ->with('status', 'Purchase order draft updated successfully.');
     }
 
-    public function show(Tenant $tenant, PurchaseOrder $purchaseOrder): View
-    {
-        $purchaseOrder->load(['supplier', 'warehouse', 'location', 'creator', 'items.product.unit']);
+            $purchaseOrder->load(['supplier', 'warehouse', 'location', 'creator']);
+        $items = $purchaseOrder->items()->with('product.unit')->orderBy('id')->paginate(20)->withQueryString();
 
         return view('workspaces.purchase-orders.show', [
             'tenant' => $tenant,
             'order' => $purchaseOrder,
+            'items' => $items,
         ]);
-    }
-
     public function markOrdered(Tenant $tenant, PurchaseOrder $purchaseOrder): RedirectResponse
     {
         DB::transaction(function () use ($tenant, $purchaseOrder): void {
