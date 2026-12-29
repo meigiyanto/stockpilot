@@ -72,6 +72,6 @@
                 </p>
             @endforelse
         </div>
-        <div class="mt-4">{{ $locations->links() }}</div>
+        <div class="mt-4">@include('components.table-pagination', ['paginator' => $locations])</div>
     </div>
 @endsection
