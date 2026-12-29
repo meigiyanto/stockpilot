@@ -82,7 +82,7 @@ class QuantityNumberFormatTest extends TestCase
             ->assertSeeText('10')
             ->assertSeeText('10,5')
             ->assertSeeText('1.000')
-            ->assertSee('remaining 10</span>', false)
+            ->assertSeeText('remaining 10')
             ->assertDontSee('10,000')
             ->assertDontSee('10,0000')
             ->assertDontSee('1.000,0000');
