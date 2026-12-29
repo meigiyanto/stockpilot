@@ -205,6 +205,7 @@ class InventoryWorkflowsTest extends TestCase
         $this->assertSame('4.5000', $adjustment->items()->firstOrFail()->fresh()->difference);
         $this->assertSame('in', StockMovement::query()->latest('id')->value('direction'));
     }
+
     public function test_stock_movements_are_paginated_independently_from_inventory_tables(): void
     {
         ['tenant' => $tenant, 'sourceWarehouse' => $warehouse, 'product' => $product,
@@ -223,5 +224,4 @@ class InventoryWorkflowsTest extends TestCase
         $this->assertSame(2, $movements->currentPage());
         $this->assertCount(1, $movements->items());
     }
-
 }
