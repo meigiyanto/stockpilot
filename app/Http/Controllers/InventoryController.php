@@ -65,7 +65,7 @@ class InventoryController extends Controller
             ->orderBy('code')
             ->get();
         $movements = StockMovement::query()->with(['product.unit', 'warehouse', 'location', 'creator'])
-            ->where('tenant_id', $tenant->id)->latest()->limit(10)->get();
+            ->where('tenant_id', $tenant->id)->latest()->paginate(20, ['*'], 'movements_page')->withQueryString();
 
         return view('workspaces.inventory.index', compact('tenant', 'productStocks', 'stocks', 'warehouses', 'locations', 'movements'));
     }
