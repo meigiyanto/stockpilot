@@ -74,6 +74,6 @@
                 <p class="p-8 text-center text-sm text-slate-500">No suppliers yet.</p>
             @endforelse
         </div>
-        <div class="mt-4">{{ $suppliers->links() }}</div>
+        <div class="mt-4">@include('components.table-pagination', ['paginator' => $suppliers])</div>
     </div>
 @endsection

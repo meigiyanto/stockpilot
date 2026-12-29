@@ -101,16 +101,14 @@ class StockAdjustmentController extends Controller
             ->with('status', 'Stock count draft created. Post it after verifying the physical count.');
     }
 
-    public function show(Tenant $tenant, StockAdjustment $stockAdjustment): View
-    {
-        $stockAdjustment->load(['warehouse', 'location', 'creator', 'items.product.unit']);
+            $stockAdjustment->load(['warehouse', 'location', 'creator']);
+        $items = $stockAdjustment->items()->with('product.unit')->orderBy('id')->paginate(20)->withQueryString();
 
         return view('workspaces.stock-adjustments.show', [
             'tenant' => $tenant,
             'adjustment' => $stockAdjustment,
+            'items' => $items,
         ]);
-    }
-
     public function post(Tenant $tenant, StockAdjustment $stockAdjustment, Request $request, InventoryService $inventory): RedirectResponse
     {
         DB::transaction(function () use ($tenant, $stockAdjustment, $request, $inventory): void {

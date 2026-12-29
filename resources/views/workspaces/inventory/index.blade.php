@@ -90,7 +90,7 @@
                     </tbody>
                 </table>
             </div>
-            <div class="p-4">{{ $productStocks->links() }}</div>
+            <div class="p-4">@include('components.table-pagination', ['paginator' => $productStocks])</div>
         </section>
 
         <section class="mb-6 rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
@@ -242,7 +242,7 @@
                     </tbody>
                 </table>
             </div>
-            <div class="p-4">{{ $stocks->links() }}</div>
+            <div class="p-4">@include('components.table-pagination', ['paginator' => $stocks])</div>
         </section>
 
         <section class="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
@@ -291,7 +291,7 @@
                     </tbody>
                 </table>
             </div>
-            <div class="p-4">{{ $movements->links() }}</div>
+            <div class="p-4">@include('components.table-pagination', ['paginator' => $movements])</div>
         </section>
     </div>
 @endsection

@@ -130,6 +130,6 @@
                 </table>
             </div>
         </div>
-        <div class="mt-5">{{ $products->links() }}</div>
+        <div class="mt-5">@include('components.table-pagination', ['paginator' => $products])</div>
     </div>
 @endsection

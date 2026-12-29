@@ -200,7 +200,7 @@
                     </tbody>
                 </table>
             </div>
-            <div class="p-4">{{ $payments->links() }}</div>
+            <div class="p-4">@include('components.table-pagination', ['paginator' => $payments])</div>
         </section>
     </div>
 @endsection

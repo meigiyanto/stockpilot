@@ -38,6 +38,7 @@
                     {{ $adjustment->posted_at?->timezone(config('app.business_timezone'))->format('d M Y H:i') ?: 'Not posted' }}
                 </p>
             </div>
+            @include('components.table-pagination', ['paginator' => $items])
         </section>
         <section class="mt-6 overflow-hidden rounded-xl border border-slate-200 bg-white">
             <div class="table-responsive" data-responsive-table>
@@ -51,7 +52,7 @@
                         </tr>
                     </thead>
                     <tbody class="divide-y divide-slate-100">
-                        @foreach ($adjustment->items as $item)
+                        @foreach ($items as $item)
                             <tr>
                                 <td class="px-5 py-4 font-medium">
                                     {{ $item->product->name }}
