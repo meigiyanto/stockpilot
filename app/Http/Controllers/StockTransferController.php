@@ -111,19 +111,17 @@ class StockTransferController extends Controller
             ->with('status', 'Stock transfer draft created successfully.');
     }
 
-    public function show(Tenant $tenant, StockTransfer $stockTransfer): View
-    {
-        $stockTransfer->load([
+            $stockTransfer->load([
             'sourceWarehouse', 'sourceLocation', 'destinationWarehouse',
-            'destinationLocation', 'creator', 'items.product.unit',
+            'destinationLocation', 'creator',
         ]);
+        $items = $stockTransfer->items()->with('product.unit')->orderBy('id')->paginate(20)->withQueryString();
 
         return view('workspaces.stock-transfers.show', [
             'tenant' => $tenant,
             'transfer' => $stockTransfer,
+            'items' => $items,
         ]);
-    }
-
     public function post(Request $request, Tenant $tenant, StockTransfer $stockTransfer, InventoryService $inventory): RedirectResponse
     {
         DB::transaction(function () use ($request, $tenant, $stockTransfer, $inventory): void {
