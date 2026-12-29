@@ -25,7 +25,8 @@
         @if ($errors->any())
             <div class="mb-5 rounded-lg bg-red-50 p-3 text-sm text-red-700">{{ $errors->first() }}</div>
         @endif
-        <form method="GET" class="mb-5 grid gap-3 rounded-xl border border-slate-200 bg-white p-4 sm:grid-cols-4">
+        <section class="mb-6 overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
+            <form method="GET" class="mb-5 grid gap-3 p-4 sm:grid-cols-4">
             <input
                 name="search"
                 value="{{ request('search') }}"
@@ -64,72 +65,73 @@
                 >Units</a>
             </div>
         </form>
-        <div class="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
-            <div class="table-responsive" data-responsive-table>
-                <table class="w-full min-w-[760px] text-left text-sm">
-                    <thead class="bg-slate-50 text-xs uppercase text-slate-500">
-                        <tr>
-                            <th class="px-5 py-3">Product</th>
-                            <th class="px-5 py-3">SKU / Barcode</th>
-                            <th class="px-5 py-3">Category</th>
-                            <th class="px-5 py-3">Unit</th>
-                            <th class="px-5 py-3 text-right">Cost price</th>
-                            <th class="px-5 py-3">Status</th>
-                            <th class="px-5 py-3"></th>
-                        </tr>
-                    </thead>
-                    <tbody class="divide-y divide-slate-100">
-                        @forelse ($products as $product)
+            <div>
+                <div class="table-responsive" data-responsive-table>
+                    <table class="w-full min-w-[760px] text-left text-sm">
+                        <thead class="bg-slate-50 text-xs uppercase text-slate-500">
                             <tr>
-                                <td class="px-5 py-4">
-                                    <p class="font-semibold text-slate-900">{{ $product->name }}</p>
-                                    <p class="mt-1 text-xs text-slate-500">
-                                        {{ $product->track_inventory ? 'Inventory tracked' : 'Non-stock item' }}
-                                    </p>
-                                </td>
-                                <td class="px-5 py-4">
-                                    <p>{{ $product->sku }}</p>
-                                    <p class="mt-1 text-xs text-slate-500">{{ $product->barcode ?: 'No barcode' }}</p>
-                                </td>
-                                <td class="px-5 py-4">{{ $product->category?->name ?: 'Uncategorized' }}</td>
-                                <td class="px-5 py-4">{{ $product->unit->name }} ({{ $product->unit->code }})</td>
-                                <td class="px-5 py-4 text-right">
-                                    Rp {{ \App\Support\DecimalMath::formatLocalized((string) $product->cost_price, 2, '9999999999999') }}
-                                </td>
-                                <td class="px-5 py-4">
-                                    <span class="rounded-full px-2 py-1 text-xs {{ $product->status === 'active' ? 'bg-green-50 text-green-700' : 'bg-slate-100 text-slate-600' }}">{{ ucfirst($product->status) }}</span>
-                                </td>
-                                <td class="px-5 py-4">
-                                    <div class="flex gap-2">
-                                        @if ($isWorkspaceOwner)
-                                            <a
-                                                href="{{ route('workspaces.products.edit', [$tenant->slug, $product->id]) }}"
-                                                class="text-blue-600"
-                                            >Edit</a>
-                                        @endif
-                                        @if ($isWorkspaceOwner)
-                                            <form
-                                                method="POST"
-                                                action="{{ route('workspaces.products.destroy', [$tenant->slug, $product->id]) }}"
-                                                onsubmit="return confirm('Delete this product?');"
-                                            >
-                                                @csrf
-                                                @method('DELETE')
-                                                <button class="text-red-600">Delete</button>
-                                            </form>
-                                        @endif
-                                    </div>
-                                </td>
+                                <th class="px-5 py-3">Product</th>
+                                <th class="px-5 py-3">SKU / Barcode</th>
+                                <th class="px-5 py-3">Category</th>
+                                <th class="px-5 py-3">Unit</th>
+                                <th class="px-5 py-3 text-right">Cost price</th>
+                                <th class="px-5 py-3">Status</th>
+                                <th class="px-5 py-3"></th>
                             </tr>
-                        @empty
-                            <tr>
-                                <td colspan="7" class="px-5 py-10 text-center text-slate-500">No products found.</td>
-                            </tr>
-                        @endforelse
-                    </tbody>
-                </table>
+                        </thead>
+                        <tbody class="divide-y divide-slate-100">
+                            @forelse ($products as $product)
+                                <tr>
+                                    <td class="px-5 py-4">
+                                        <p class="font-semibold text-slate-900">{{ $product->name }}</p>
+                                        <p class="mt-1 text-xs text-slate-500">
+                                            {{ $product->track_inventory ? 'Inventory tracked' : 'Non-stock item' }}
+                                        </p>
+                                    </td>
+                                    <td class="px-5 py-4">
+                                        <p>{{ $product->sku }}</p>
+                                        <p class="mt-1 text-xs text-slate-500">{{ $product->barcode ?: 'No barcode' }}</p>
+                                    </td>
+                                    <td class="px-5 py-4">{{ $product->category?->name ?: 'Uncategorized' }}</td>
+                                    <td class="px-5 py-4">{{ $product->unit->name }} ({{ $product->unit->code }})</td>
+                                    <td class="px-5 py-4 text-right">
+                                        Rp {{ \App\Support\DecimalMath::formatLocalized((string) $product->cost_price, 2, '9999999999999') }}
+                                    </td>
+                                    <td class="px-5 py-4">
+                                        <span class="rounded-full px-2 py-1 text-xs {{ $product->status === 'active' ? 'bg-green-50 text-green-700' : 'bg-slate-100 text-slate-600' }}">{{ ucfirst($product->status) }}</span>
+                                    </td>
+                                    <td class="px-5 py-4">
+                                        <div class="flex gap-2">
+                                            @if ($isWorkspaceOwner)
+                                                <a
+                                                    href="{{ route('workspaces.products.edit', [$tenant->slug, $product->id]) }}"
+                                                    class="text-blue-600"
+                                                >Edit</a>
+                                            @endif
+                                            @if ($isWorkspaceOwner)
+                                                <form
+                                                    method="POST"
+                                                    action="{{ route('workspaces.products.destroy', [$tenant->slug, $product->id]) }}"
+                                                    onsubmit="return confirm('Delete this product?');"
+                                                >
+                                                    @csrf
+                                                    @method('DELETE')
+                                                    <button class="text-red-600">Delete</button>
+                                                </form>
+                                            @endif
+                                        </div>
+                                    </td>
+                                </tr>
+                            @empty
+                                <tr>
+                                    <td colspan="7" class="px-5 py-10 text-center text-slate-500">No products found.</td>
+                                </tr>
+                            @endforelse
+                        </tbody>
+                    </table>
+                </div>
             </div>
-        </div>
-        <div class="mt-5">@include('components.table-pagination', ['paginator' => $products])</div>
+            <div class="mt-5">@include('components.table-pagination', ['paginator' => $products])</div>
+        </section>
     </div>
 @endsection
