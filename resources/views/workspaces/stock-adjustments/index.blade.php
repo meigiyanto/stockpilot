@@ -40,7 +40,7 @@
             <div class="table-responsive" data-responsive-table>
                 <table class="w-full min-w-[760px] text-left text-sm">
                     <thead class="bg-slate-50 text-xs uppercase text-slate-500">
-                        <tr>
+                        <tr><th class="px-5 py-3 text-center">#</th>
                             <th class="px-5 py-3">Adjustment</th>
                             <th class="px-5 py-3">Warehouse</th>
                             <th class="px-5 py-3">Location</th>
@@ -50,7 +50,7 @@
                     </thead>
                     <tbody class="divide-y divide-slate-100">
                         @forelse ($adjustments as $adjustment)
-                            <tr>
+                            <tr><td class="px-5 py-4 text-center text-xs tabular-nums text-slate-500">{{ $loop->iteration + $adjustments->firstItem() - 1 }}</td>
                                 <td class="px-5 py-4 font-medium">
                                     <a
                                         href="{{ route('workspaces.stock-adjustments.show', [$tenant->slug, $adjustment->id]) }}"
@@ -68,7 +68,7 @@
                             </tr>
                         @empty
                             <tr>
-                                <td colspan="5" class="px-5 py-10 text-center text-slate-500">
+                                <td colspan="6" class="px-5 py-10 text-center text-slate-500">
                                     No stock adjustments yet.
                                 </td>
                             </tr>
