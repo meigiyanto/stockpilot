@@ -71,6 +71,6 @@
                 <p class="p-8 text-center text-sm text-slate-500">No warehouses have been created for this branch.</p>
             @endforelse
         </div>
-        <div class="mt-4">{{ $warehouses->links() }}</div>
+        <div class="mt-4">@include('components.table-pagination', ['paginator' => $warehouses])</div>
     </div>
 @endsection
