@@ -72,7 +72,7 @@
             <div class="table-responsive" data-responsive-table>
                 <table class="w-full min-w-[820px] text-left text-sm">
                     <thead class="bg-slate-50 text-xs uppercase text-slate-500">
-                        <tr>
+                        <tr><th class="px-5 py-3 text-center">#</th>
                             <th class="px-5 py-3">Product</th>
                             <th class="px-5 py-3">SKU</th>
                             <th class="px-5 py-3">Warehouse</th>
@@ -84,7 +84,7 @@
                     </thead>
                     <tbody class="divide-y divide-slate-100">
                         @forelse ($inventoryRows as $row)
-                            <tr>
+                            <tr><td class="px-5 py-4 text-center text-xs tabular-nums text-slate-500">{{ $loop->iteration + $inventoryRows->firstItem() - 1 }}</td>
                                 <td class="px-5 py-4 font-medium">{{ $row->product_name }}</td>
                                 <td class="px-5 py-4">{{ $row->sku }}</td>
                                 <td class="px-5 py-4">{{ $row->warehouse_name }}</td>
@@ -101,7 +101,7 @@
                             </tr>
                         @empty
                             <tr>
-                                <td colspan="7" class="px-5 py-10 text-center text-slate-500">
+                                <td colspan="8" class="px-5 py-10 text-center text-slate-500">
                                     No inventory balances.
                                 </td>
                             </tr>
@@ -118,7 +118,7 @@
             <div class="table-responsive" data-responsive-table>
                 <table class="w-full min-w-[850px] text-left text-sm">
                     <thead class="bg-slate-50 text-xs uppercase text-slate-500">
-                        <tr>
+                        <tr><th class="px-5 py-3 text-center">#</th>
                             <th class="px-5 py-3">Date</th>
                             <th class="px-5 py-3">Product</th>
                             <th class="px-5 py-3">Warehouse / Location</th>
@@ -130,7 +130,7 @@
                     </thead>
                     <tbody class="divide-y divide-slate-100">
                         @forelse ($movements as $movement)
-                            <tr>
+                            <tr><td class="px-5 py-4 text-center text-xs tabular-nums text-slate-500">{{ $loop->iteration + $movements->firstItem() - 1 }}</td>
                                 <td class="px-5 py-4">
                                     {{ $movement->created_at->timezone(config('app.business_timezone'))->format('d M Y H:i') }}
                                 </td>
@@ -151,7 +151,7 @@
                             </tr>
                         @empty
                             <tr>
-                                <td colspan="7" class="px-5 py-10 text-center text-slate-500">
+                                <td colspan="8" class="px-5 py-10 text-center text-slate-500">
                                     No movements match these filters.
                                 </td>
                             </tr>
@@ -169,7 +169,7 @@
                 <div class="table-responsive" data-responsive-table>
                     <table class="w-full min-w-[520px] text-left text-sm">
                         <thead class="bg-slate-50 text-xs uppercase text-slate-500">
-                            <tr>
+                            <tr><th class="px-5 py-3 text-center">#</th>
                                 <th class="px-5 py-3">Order</th>
                                 <th class="px-5 py-3">Customer</th>
                                 <th class="px-5 py-3">Fulfilled</th>
@@ -178,7 +178,7 @@
                         </thead>
                         <tbody class="divide-y divide-slate-100">
                             @forelse ($salesOrders as $order)
-                                <tr>
+                                <tr><td class="px-5 py-4 text-center text-xs tabular-nums text-slate-500">{{ $loop->iteration + $salesOrders->firstItem() - 1 }}</td>
                                     <td class="px-5 py-4">{{ $order->order_number }}</td>
                                     <td class="px-5 py-4">{{ $order->customer->name }}</td>
                                     <td class="px-5 py-4">
@@ -190,7 +190,7 @@
                                 </tr>
                             @empty
                                 <tr>
-                                    <td colspan="4" class="px-5 py-8 text-center text-slate-500">
+                                    <td colspan="5" class="px-5 py-8 text-center text-slate-500">
                                         No fulfilled sales orders.
                                     </td>
                                 </tr>
@@ -207,7 +207,7 @@
                 <div class="table-responsive" data-responsive-table>
                     <table class="w-full min-w-[520px] text-left text-sm">
                         <thead class="bg-slate-50 text-xs uppercase text-slate-500">
-                            <tr>
+                            <tr><th class="px-5 py-3 text-center">#</th>
                                 <th class="px-5 py-3">Order</th>
                                 <th class="px-5 py-3">Supplier</th>
                                 <th class="px-5 py-3">Status</th>
@@ -216,7 +216,7 @@
                         </thead>
                         <tbody class="divide-y divide-slate-100">
                             @forelse ($purchaseOrders as $order)
-                                <tr>
+                                <tr><td class="px-5 py-4 text-center text-xs tabular-nums text-slate-500">{{ $loop->iteration + $purchaseOrders->firstItem() - 1 }}</td>
                                     <td class="px-5 py-4">{{ $order->order_number }}</td>
                                     <td class="px-5 py-4">{{ $order->supplier->name }}</td>
                                     <td class="px-5 py-4">{{ ucfirst(str_replace('_', ' ', $order->status)) }}</td>
@@ -226,7 +226,7 @@
                                 </tr>
                             @empty
                                 <tr>
-                                    <td colspan="4" class="px-5 py-8 text-center text-slate-500">
+                                    <td colspan="5" class="px-5 py-8 text-center text-slate-500">
                                         No received purchase orders.
                                     </td>
                                 </tr>
