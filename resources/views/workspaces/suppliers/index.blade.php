@@ -25,56 +25,57 @@
         @if ($errors->any())
             <div class="mb-5 rounded-lg bg-red-50 p-3 text-sm text-red-700">{{ $errors->first() }}</div>
         @endif
-        <form method="GET" class="mb-4 flex gap-2">
-            <input
-                name="search"
-                value="{{ request('search') }}"
-                placeholder="Search supplier, code, or email"
-                class="w-full max-w-md rounded-lg border-slate-300 text-sm"
-            /><button class="rounded-lg bg-slate-900 px-4 py-2 text-sm text-white">Search</button>
-        </form>
-        <div class="responsive-list overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
-            @forelse ($suppliers as $supplier)
-                <div class="flex flex-wrap items-center justify-between gap-4 border-b border-slate-100 px-6 py-5 last:border-0">
-                    <span class="inline-flex h-8 min-w-8 shrink-0 items-center justify-center rounded-md bg-slate-100 px-2 text-xs font-semibold tabular-nums text-slate-600">{{ $loop->iteration + $suppliers->firstItem() - 1 }}</span>
-                    <div class="min-w-0">
-                        <div class="flex flex-wrap items-center gap-2">
-                            <h2 class="font-semibold text-slate-900">{{ $supplier->name }}</h2>
-                            <span class="rounded-full px-2 py-1 text-xs {{ $supplier->status === 'active' ? 'bg-green-50 text-green-700' : 'bg-slate-100 text-slate-600' }}">{{ ucfirst($supplier->status) }}</span>
+        <section class="mb-6 overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
+            <form method="GET" class="mb-4 flex gap-2 p-4">
+                <input
+                    name="search"
+                    value="{{ request('search') }}"
+                    placeholder="Search supplier, code, or email"
+                    class="w-full max-w-md rounded-lg border-slate-300 text-sm"
+                /><button class="rounded-lg bg-slate-900 px-4 py-2 text-sm text-white">Search</button>
+            </form>
+            <div class="responsive-list">
+                @forelse ($suppliers as $supplier)
+                    <div class="flex flex-wrap items-center justify-between gap-4 border-b border-slate-100 px-6 py-5 last:border-0">
+                        <div class="min-w-0">
+                            <div class="flex flex-wrap items-center gap-2">
+                                <h2 class="font-semibold text-slate-900">{{ $supplier->name }}</h2>
+                                <span class="rounded-full px-2 py-1 text-xs {{ $supplier->status === 'active' ? 'bg-green-50 text-green-700' : 'bg-slate-100 text-slate-600' }}">{{ ucfirst($supplier->status) }}</span>
+                            </div>
+                            <p class="mt-1 text-sm text-slate-500">
+                                {{ $supplier->code }} · {{ $supplier->email ?: 'No email' }} · {{ $supplier->phone ?: 'No phone' }}
+                            </p>
+                            <p class="mt-1 text-xs text-slate-400">
+                                {{ $supplier->purchase_orders_count }} purchase orders
+                            </p>
                         </div>
-                        <p class="mt-1 text-sm text-slate-500">
-                            {{ $supplier->code }} · {{ $supplier->email ?: 'No email' }} · {{ $supplier->phone ?: 'No phone' }}
-                        </p>
-                        <p class="mt-1 text-xs text-slate-400">
-                            {{ $supplier->purchase_orders_count }} purchase orders
-                        </p>
+                        <div class="flex gap-2">
+                            @if ($isWorkspaceOwner)
+                                <a
+                                    href="{{ route('workspaces.suppliers.edit', [$tenant->slug, $supplier->id]) }}"
+                                    class="rounded-lg border border-slate-300 px-3 py-2 text-sm"
+                                >Edit</a>
+                            @endif
+                            @if ($isWorkspaceOwner)
+                            <form
+                                method="POST"
+                                action="{{ route('workspaces.suppliers.destroy', [$tenant->slug, $supplier->id]) }}"
+                                onsubmit="return confirm('Delete this supplier?');"
+                            >
+                                @csrf
+                                @method('DELETE')
+                                <button class="rounded-lg border border-red-200 px-3 py-2 text-sm text-red-600">
+                                    Delete
+                                </button>
+                            </form>
+                            @endif
+                        </div>
                     </div>
-                    <div class="flex gap-2">
-                        @if ($isWorkspaceOwner)
-                            <a
-                                href="{{ route('workspaces.suppliers.edit', [$tenant->slug, $supplier->id]) }}"
-                                class="rounded-lg border border-slate-300 px-3 py-2 text-sm"
-                            >Edit</a>
-                        @endif
-                        @if ($isWorkspaceOwner)
-                        <form
-                            method="POST"
-                            action="{{ route('workspaces.suppliers.destroy', [$tenant->slug, $supplier->id]) }}"
-                            onsubmit="return confirm('Delete this supplier?');"
-                        >
-                            @csrf
-                            @method('DELETE')
-                            <button class="rounded-lg border border-red-200 px-3 py-2 text-sm text-red-600">
-                                Delete
-                            </button>
-                        </form>
-                        @endif
-                    </div>
-                </div>
-            @empty
-                <p class="p-8 text-center text-sm text-slate-500">No suppliers yet.</p>
-            @endforelse
-        </div>
-        <div class="mt-4">@include('components.table-pagination', ['paginator' => $suppliers])</div>
+                @empty
+                    <p class="p-8 text-center text-sm text-slate-500">No suppliers yet.</p>
+                @endforelse
+            </div>
+            <div class="mt-4">@include('components.table-pagination', ['paginator' => $suppliers])</div>
+        </section>
     </div>
 @endsection

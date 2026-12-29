@@ -15,6 +15,7 @@
                 </p>
             </div>
         </header>
+        
         @if (session('status'))
             <div class="mb-5 rounded-lg bg-green-50 p-3 text-sm text-green-700">{{ session('status') }}</div>
         @endif
