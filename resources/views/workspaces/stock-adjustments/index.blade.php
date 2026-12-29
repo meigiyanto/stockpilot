@@ -77,6 +77,6 @@
                 </table>
             </div>
         </div>
-        <div class="mt-4">{{ $adjustments->links() }}</div>
+        <div class="mt-4">@include('components.table-pagination', ['paginator' => $adjustments])</div>
     </div>
 @endsection
