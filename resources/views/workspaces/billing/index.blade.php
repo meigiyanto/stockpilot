@@ -200,6 +200,7 @@
                     </tbody>
                 </table>
             </div>
+            <div class="p-4">{{ $payments->links() }}</div>
         </section>
     </div>
 @endsection

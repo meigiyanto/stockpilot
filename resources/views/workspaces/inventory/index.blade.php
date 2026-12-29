@@ -291,6 +291,7 @@
                     </tbody>
                 </table>
             </div>
+            <div class="p-4">{{ $movements->links() }}</div>
         </section>
     </div>
 @endsection

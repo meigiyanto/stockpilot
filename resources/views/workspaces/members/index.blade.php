@@ -84,6 +84,7 @@
                     </div>
                 @endforeach
             </div>
+            <div class="mt-4">{{ $members->links() }}</div>
         </section>
     </div>
 @endsection

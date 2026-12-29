@@ -63,5 +63,6 @@
                 <p class="p-8 text-center text-sm text-slate-500">No categories yet.</p>
             @endforelse
         </div>
+        <div class="mt-4">{{ $categories->links() }}</div>
     </div>
 @endsection

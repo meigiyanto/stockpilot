@@ -14,7 +14,7 @@ class SubscriptionPlanController extends Controller
 {
     public function index(): View
     {
-        $plans = SubscriptionPlan::query()->withCount('subscriptions')->orderBy('sort_order')->orderBy('monthly_price')->get();
+        $plans = SubscriptionPlan::query()->withCount('subscriptions')->orderBy('sort_order')->orderBy('monthly_price')->paginate(20)->withQueryString();
 
         return view('platform.plans.index', compact('plans'));
     }

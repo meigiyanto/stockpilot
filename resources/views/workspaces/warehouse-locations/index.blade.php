@@ -72,5 +72,6 @@
                 </p>
             @endforelse
         </div>
+        <div class="mt-4">{{ $locations->links() }}</div>
     </div>
 @endsection
