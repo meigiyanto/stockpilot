@@ -73,6 +73,6 @@
                 </p>
             @endforelse
         </div>
-        <div class="mt-4">{{ $branches->links() }}</div>
+        <div class="mt-4">@include('components.table-pagination', ['paginator' => $branches])</div>
     </div>
 @endsection
