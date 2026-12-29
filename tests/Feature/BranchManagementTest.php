@@ -119,4 +119,22 @@ class BranchManagementTest extends TestCase
             'name' => 'Duplicate Branch',
         ]);
     }
+    public function test_branch_list_is_paginated_and_keeps_query_parameters(): void
+    {
+        $owner = User::factory()->create();
+        $tenant = Tenant::factory()->create();
+        $tenant->users()->attach($owner, ['role' => 'owner']);
+        Branch::factory()->for($tenant)->count(21)->create();
+
+        $response = $this->actingAs($owner)
+            ->get(route('workspaces.branches.index', $tenant->slug).'?page=2&status=active')
+            ->assertOk()
+            ->assertSee('status=active', false);
+
+        $branches = $response->viewData('branches');
+        $this->assertSame(2, $branches->currentPage());
+        $this->assertSame(20, $branches->perPage());
+        $this->assertCount(1, $branches->items());
+    }
+
 }
