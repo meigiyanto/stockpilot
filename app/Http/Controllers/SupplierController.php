@@ -22,7 +22,7 @@ class SupplierController extends Controller
                     ->orWhere('email', 'like', "%{$search}%"));
             })
             ->orderBy('name')
-            ->paginate(20)
+            ->paginate(10)
             ->withQueryString();
 
         return view('workspaces.suppliers.index', compact('tenant', 'suppliers'));
