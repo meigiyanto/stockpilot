@@ -22,7 +22,7 @@ class CustomerController extends Controller
                     ->orWhere('email', 'like', "%{$search}%"));
             })
             ->orderBy('name')
-            ->paginate(20)
+            ->paginate(10)
             ->withQueryString();
 
         return view('workspaces.customers.index', compact('tenant', 'customers'));
