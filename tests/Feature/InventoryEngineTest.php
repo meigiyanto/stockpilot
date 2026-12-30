@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use App\Models\Branch;
 use App\Models\InventoryStock;
 use App\Models\Product;
+use App\Models\StockAdjustment;
 use App\Models\StockMovement;
 use App\Models\Tenant;
 use App\Models\User;
@@ -47,7 +48,14 @@ class InventoryEngineTest extends TestCase
 
         $response->assertRedirect(route('workspaces.inventory.index', $tenant->slug));
         $this->assertDatabaseHas('inventory_stocks', ['tenant_id' => $tenant->id, 'product_id' => $product->id, 'warehouse_id' => $warehouse->id, 'quantity' => 8]);
-        $this->assertDatabaseHas('stock_movements', ['reference' => 'OPENING-001', 'reason' => 'adjustment', 'direction' => 'in']);
+        $adjustment = StockAdjustment::query()->sole();
+        $this->assertSame('posted', $adjustment->status);
+        $this->assertSame('OPENING-001', $adjustment->external_reference);
+        $this->assertDatabaseHas('stock_movements', [
+            'reference' => $adjustment->adjustment_number,
+            'reason' => 'adjustment',
+            'direction' => 'in',
+        ]);
     }
 
     public function test_a_regular_workspace_member_can_access_inventory_adjustments(): void

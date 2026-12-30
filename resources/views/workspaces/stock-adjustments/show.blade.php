@@ -38,6 +38,12 @@
                     {{ $adjustment->posted_at?->timezone(config('app.business_timezone'))->format('d M Y H:i') ?: 'Not posted' }}
                 </p>
             </div>
+            @if ($adjustment->external_reference)
+                <div>
+                    <p class="text-xs uppercase text-slate-500">External reference</p>
+                    <p class="mt-1 font-semibold">{{ $adjustment->external_reference }}</p>
+                </div>
+            @endif
             @include('components.table-pagination', ['paginator' => $items])
         </section>
         <section class="mt-6 overflow-hidden rounded-xl border border-slate-200 bg-white">

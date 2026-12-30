@@ -10,7 +10,7 @@ class StockAdjustment extends Model
 {
     protected $fillable = [
         'tenant_id', 'warehouse_id', 'location_id', 'created_by',
-        'adjustment_number', 'status', 'posted_at', 'notes',
+        'adjustment_number', 'external_reference', 'status', 'posted_at', 'notes',
     ];
 
     protected function casts(): array

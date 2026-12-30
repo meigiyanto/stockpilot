@@ -25,7 +25,9 @@ class StockAdjustmentController extends Controller
             ->with(['warehouse', 'location', 'creator'])
             ->when($request->filled('search'), function ($query) use ($request): void {
                 $search = $request->string('search')->trim()->toString();
-                $query->where('adjustment_number', 'like', "%{$search}%");
+                $query->where(fn ($adjustments) => $adjustments
+                    ->where('adjustment_number', 'like', "%{$search}%")
+                    ->orWhere('external_reference', 'like', "%{$search}%"));
             })
             ->when($request->filled('status'), fn ($query) => $query->where('status', $request->string('status')->toString()))
             ->latest()
