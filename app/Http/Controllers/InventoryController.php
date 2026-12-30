@@ -9,9 +9,12 @@ use App\Models\Tenant;
 use App\Models\Warehouse;
 use App\Models\WarehouseLocation;
 use App\Services\InventoryService;
+use App\Support\DecimalMath;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 
 class InventoryController extends Controller
@@ -98,16 +101,89 @@ class InventoryController extends Controller
             'notes' => ['nullable', 'string', 'max:2000'],
         ]);
 
-        $product = Product::query()->where('tenant_id', $tenant->id)->findOrFail($data['product_id']);
-        $warehouse = Warehouse::query()->where('tenant_id', $tenant->id)->findOrFail($data['warehouse_id']);
-        $location = WarehouseLocation::query()->where('tenant_id', $tenant->id)->findOrFail($data['location_id']);
+        $adjustment = DB::transaction(function () use ($data, $tenant, $request, $inventory) {
+            $warehouse = Warehouse::query()
+                ->where('tenant_id', $tenant->id)
+                ->whereKey($data['warehouse_id'])
+                ->lockForUpdate()
+                ->firstOrFail();
+            $product = Product::query()
+                ->where('tenant_id', $tenant->id)
+                ->whereKey($data['product_id'])
+                ->lockForUpdate()
+                ->firstOrFail();
+            $location = WarehouseLocation::query()
+                ->where('tenant_id', $tenant->id)
+                ->where('warehouse_id', $warehouse->id)
+                ->whereKey($data['location_id'])
+                ->lockForUpdate()
+                ->firstOrFail();
 
-        if ($data['direction'] === 'in') {
-            $inventory->receive($tenant, $product, $warehouse, $data['quantity'], $request->user(), 'adjustment', $data['unit_cost'], $data['reference'] ?? null, $data['notes'] ?? null, $location);
-        } else {
-            $inventory->issue($tenant, $product, $warehouse, $data['quantity'], $request->user(), 'adjustment', $data['reference'] ?? null, $data['notes'] ?? null, $location);
-        }
+            $stock = InventoryStock::query()
+                ->where('tenant_id', $tenant->id)
+                ->where('product_id', $product->id)
+                ->where('warehouse_id', $warehouse->id)
+                ->where('location_id', $location->id)
+                ->lockForUpdate()
+                ->first();
 
-        return redirect()->route('workspaces.inventory.index', $tenant->slug)->with('status', 'Stock adjustment recorded successfully.');
+            $systemUnits = DecimalMath::toScaledUnits(
+                (string) ($stock?->quantity ?? '0'), 4, '999999999999',
+            );
+            $quantityUnits = DecimalMath::toScaledUnits(
+                (string) $data['quantity'], 4, '999999999999',
+            );
+            $isIncrease = $data['direction'] === 'in';
+            $countedUnits = $isIncrease
+                ? $systemUnits->plus($quantityUnits)
+                : $systemUnits->minus($quantityUnits);
+
+            $adjustment = $tenant->stockAdjustments()->create([
+                'warehouse_id' => $warehouse->id,
+                'location_id' => $location->id,
+                'created_by' => $request->user()->id,
+                'adjustment_number' => 'ADJ-TMP-'.Str::upper((string) Str::ulid()),
+                'external_reference' => $data['reference'] ?? null,
+                'status' => 'draft',
+                'notes' => $data['notes'] ?? null,
+            ]);
+
+            $adjustment->update([
+                'adjustment_number' => 'ADJ-'.$adjustment->created_at->format('Ymd')
+                    .'-'.str_pad((string) $adjustment->id, 8, '0', STR_PAD_LEFT),
+            ]);
+
+            $adjustment->items()->create([
+                'tenant_id' => $tenant->id,
+                'product_id' => $product->id,
+                'system_quantity' => DecimalMath::format($systemUnits, 4),
+                'counted_quantity' => DecimalMath::format(
+                    $countedUnits->getSign() < 0 ? 0 : $countedUnits, 4,
+                ),
+                'difference' => ($isIncrease ? '' : '-')
+                    .DecimalMath::format($quantityUnits, 4),
+            ]);
+
+            if ($isIncrease) {
+                $inventory->receive(
+                    $tenant, $product, $warehouse, $data['quantity'],
+                    $request->user(), 'adjustment', $data['unit_cost'],
+                    $adjustment->adjustment_number, $data['notes'] ?? null, $location,
+                );
+            } else {
+                $inventory->issue(
+                    $tenant, $product, $warehouse, $data['quantity'],
+                    $request->user(), 'adjustment',
+                    $adjustment->adjustment_number, $data['notes'] ?? null, $location,
+                );
+            }
+
+            $adjustment->update(['status' => 'posted', 'posted_at' => now()]);
+
+            return $adjustment;
+        });
+
+        return redirect()->route('workspaces.inventory.index', $tenant->slug)
+            ->with('status', "Stock adjustment {$adjustment->adjustment_number} recorded successfully.");
     }
 }
