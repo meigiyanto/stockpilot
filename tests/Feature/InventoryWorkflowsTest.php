@@ -225,6 +225,6 @@ class InventoryWorkflowsTest extends TestCase
         $movements = $response->viewData('movements');
         $this->assertSame('movements_page', $movements->getPageName());
         $this->assertSame(2, $movements->currentPage());
-        $this->assertCount(1, $movements->items());
+        $this->assertCount(10, $movements->items());
     }
 }

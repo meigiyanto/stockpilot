@@ -134,7 +134,7 @@ class BranchManagementTest extends TestCase
 
         $branches = $response->viewData('branches');
         $this->assertSame(2, $branches->currentPage());
-        $this->assertSame(20, $branches->perPage());
-        $this->assertCount(1, $branches->items());
+        $this->assertSame(10, $branches->perPage());
+        $this->assertCount(10, $branches->items());
     }
 }
