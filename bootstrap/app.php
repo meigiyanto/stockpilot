@@ -18,6 +18,18 @@ return Application::configure(basePath: dirname(__DIR__))
         health: '/up',
     )
     ->withMiddleware(function (Middleware $middleware): void {
+        // Trust forwarded headers only from loopback/private proxies
+        // (Cloudflare Tunnel, same-host Nginx, private load balancers) so
+        // asset and form URLs use the visitor's HTTPS scheme instead of
+        // the plain HTTP scheme seen at the origin. Direct public clients
+        // cannot spoof X-Forwarded-* headers.
+        $middleware->trustProxies(
+            at: '127.0.0.1,::1,10.0.0.0/8,172.16.0.0/12,192.168.0.0/16',
+            headers: Request::HEADER_X_FORWARDED_FOR
+                | Request::HEADER_X_FORWARDED_HOST
+                | Request::HEADER_X_FORWARDED_PORT
+                | Request::HEADER_X_FORWARDED_PROTO,
+        );
         $middleware->append(SecurityHeaders::class);
         $middleware->validateCsrfTokens(except: ['webhooks/midtrans']);
         $middleware->alias([
