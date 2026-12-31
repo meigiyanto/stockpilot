@@ -134,8 +134,8 @@ Production requires HTTPS, real SMTP delivery, secure environment secrets, a dat
   per workspace.
 - There is no CSV export or returns UI yet.
 - StockPilot is not yet production-proven: before charging tenants,
-  complete the production operations checklist below (HTTPS, SMTP,
-  scheduler, backups) and validate on MariaDB/MySQL.
+  complete the [production deployment checklist](docs/production-deployment.md)
+  (HTTPS, SMTP, scheduler, backups) and validate on MariaDB/MySQL.
 
 ## Security
 
