@@ -12,6 +12,7 @@ use App\Http\Controllers\BillingController;
 use App\Http\Controllers\BranchController;
 use App\Http\Controllers\CategoryController;
 use App\Http\Controllers\CustomerController;
+use App\Http\Controllers\HomeController;
 use App\Http\Controllers\InventoryController;
 use App\Http\Controllers\MidtransWebhookController;
 use App\Http\Controllers\Platform\SubscriptionPlanController;
@@ -38,7 +39,7 @@ Route::middleware(['auth', 'verified', 'platform.admin'])->prefix('platform')->n
     Route::resource('plans', SubscriptionPlanController::class)->except(['show'])->scoped();
 });
 
-Route::view('/', 'dashboard')->name('dashboard');
+Route::get('/', HomeController::class)->name('home');
 Route::post('/webhooks/midtrans', MidtransWebhookController::class)->name('webhooks.midtrans');
 
 Route::middleware('guest')->group(function (): void {

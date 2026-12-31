@@ -30,7 +30,7 @@ class StockTransferController extends Controller
             })
             ->when($request->filled('status'), fn ($query) => $query->where('status', $request->string('status')->toString()))
             ->latest()
-            ->paginate(20)
+            ->paginate(10)
             ->withQueryString();
 
         return view('workspaces.stock-transfers.index', compact('tenant', 'transfers'));
@@ -115,12 +115,14 @@ class StockTransferController extends Controller
     {
         $stockTransfer->load([
             'sourceWarehouse', 'sourceLocation', 'destinationWarehouse',
-            'destinationLocation', 'creator', 'items.product.unit',
+            'destinationLocation', 'creator',
         ]);
+        $items = $stockTransfer->items()->with('product.unit')->orderBy('id')->paginate(10)->withQueryString();
 
         return view('workspaces.stock-transfers.show', [
             'tenant' => $tenant,
             'transfer' => $stockTransfer,
+            'items' => $items,
         ]);
     }
 

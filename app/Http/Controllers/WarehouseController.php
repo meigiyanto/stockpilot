@@ -19,7 +19,7 @@ class WarehouseController extends Controller
         return view('workspaces.warehouses.index', [
             'tenant' => $tenant,
             'branch' => $branch,
-            'warehouses' => $branch->warehouses()->withCount('locations')->orderBy('name')->get(),
+            'warehouses' => $branch->warehouses()->withCount('locations')->orderBy('name')->paginate(10)->withQueryString(),
         ]);
     }
 

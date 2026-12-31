@@ -20,7 +20,7 @@ class WarehouseLocationController extends Controller
             'tenant' => $tenant,
             'branch' => $branch,
             'warehouse' => $warehouse,
-            'locations' => $warehouse->locations()->orderBy('zone')->orderBy('aisle')->orderBy('rack')->orderBy('bin')->orderBy('name')->get(),
+            'locations' => $warehouse->locations()->orderBy('zone')->orderBy('aisle')->orderBy('rack')->orderBy('bin')->orderBy('name')->paginate(10)->withQueryString(),
         ]);
     }
 

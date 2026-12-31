@@ -28,7 +28,7 @@ class AuditLogController extends Controller
             ->when($dateFrom, fn ($query, $date) => $query->where('created_at', '>=', $date))
             ->when($dateTo, fn ($query, $date) => $query->where('created_at', '<=', $date))
             ->latest()
-            ->paginate(30)
+            ->paginate(10)
             ->withQueryString();
 
         $users = $tenant->users()->orderBy('name')->get(['users.id', 'users.name']);

@@ -32,7 +32,7 @@ class SalesOrderController extends Controller
             })
             ->when($request->filled('status'), fn ($query) => $query->where('status', $request->string('status')->toString()))
             ->latest()
-            ->paginate(20)
+            ->paginate(10)
             ->withQueryString();
 
         return view('workspaces.sales-orders.index', compact('tenant', 'orders'));
@@ -237,11 +237,13 @@ class SalesOrderController extends Controller
 
     public function show(Tenant $tenant, SalesOrder $salesOrder): View
     {
-        $salesOrder->load(['customer', 'warehouse', 'location', 'creator', 'items.product.unit']);
+        $salesOrder->load(['customer', 'warehouse', 'location', 'creator']);
+        $items = $salesOrder->items()->with('product.unit')->orderBy('id')->paginate(10)->withQueryString();
 
         return view('workspaces.sales-orders.show', [
             'tenant' => $tenant,
             'order' => $salesOrder,
+            'items' => $items,
         ]);
     }
 

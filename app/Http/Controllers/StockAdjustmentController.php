@@ -25,11 +25,13 @@ class StockAdjustmentController extends Controller
             ->with(['warehouse', 'location', 'creator'])
             ->when($request->filled('search'), function ($query) use ($request): void {
                 $search = $request->string('search')->trim()->toString();
-                $query->where('adjustment_number', 'like', "%{$search}%");
+                $query->where(fn ($adjustments) => $adjustments
+                    ->where('adjustment_number', 'like', "%{$search}%")
+                    ->orWhere('external_reference', 'like', "%{$search}%"));
             })
             ->when($request->filled('status'), fn ($query) => $query->where('status', $request->string('status')->toString()))
             ->latest()
-            ->paginate(20)
+            ->paginate(10)
             ->withQueryString();
 
         return view('workspaces.stock-adjustments.index', compact('tenant', 'adjustments'));
@@ -103,11 +105,13 @@ class StockAdjustmentController extends Controller
 
     public function show(Tenant $tenant, StockAdjustment $stockAdjustment): View
     {
-        $stockAdjustment->load(['warehouse', 'location', 'creator', 'items.product.unit']);
+        $stockAdjustment->load(['warehouse', 'location', 'creator']);
+        $items = $stockAdjustment->items()->with('product.unit')->orderBy('id')->paginate(10)->withQueryString();
 
         return view('workspaces.stock-adjustments.show', [
             'tenant' => $tenant,
             'adjustment' => $stockAdjustment,
+            'items' => $items,
         ]);
     }
 

@@ -32,7 +32,7 @@ class PurchaseOrderController extends Controller
             })
             ->when($request->filled('status'), fn ($query) => $query->where('status', $request->string('status')->toString()))
             ->latest()
-            ->paginate(20)
+            ->paginate(10)
             ->withQueryString();
 
         return view('workspaces.purchase-orders.index', compact('tenant', 'orders'));
@@ -241,11 +241,13 @@ class PurchaseOrderController extends Controller
 
     public function show(Tenant $tenant, PurchaseOrder $purchaseOrder): View
     {
-        $purchaseOrder->load(['supplier', 'warehouse', 'location', 'creator', 'items.product.unit']);
+        $purchaseOrder->load(['supplier', 'warehouse', 'location', 'creator']);
+        $items = $purchaseOrder->items()->with('product.unit')->orderBy('id')->paginate(10)->withQueryString();
 
         return view('workspaces.purchase-orders.show', [
             'tenant' => $tenant,
             'order' => $purchaseOrder,
+            'items' => $items,
         ]);
     }
 

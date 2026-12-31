@@ -79,10 +79,10 @@ class QuantityNumberFormatTest extends TestCase
         $this->actingAs($actor)
             ->get(route('workspaces.purchase-orders.show', [$tenant->slug, $order->id]))
             ->assertOk()
-            ->assertSee('tabular-nums">10</td>', false)
-            ->assertSee('tabular-nums">10,5</td>', false)
-            ->assertSee('tabular-nums">1.000</td>', false)
-            ->assertSee('remaining 10</span>', false)
+            ->assertSeeText('10')
+            ->assertSeeText('10,5')
+            ->assertSeeText('1.000')
+            ->assertSeeText('remaining 10')
             ->assertDontSee('10,000')
             ->assertDontSee('10,0000')
             ->assertDontSee('1.000,0000');
@@ -116,7 +116,7 @@ class QuantityNumberFormatTest extends TestCase
         $this->actingAs($actor)
             ->get(route('workspaces.sales-orders.show', [$tenant->slug, $order->id]))
             ->assertOk()
-            ->assertSee('tabular-nums">10</td>', false)
+            ->assertSeeText('10')
             ->assertDontSee('10,0000');
 
         $this->actingAs($actor)

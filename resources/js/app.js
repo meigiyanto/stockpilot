@@ -43,3 +43,32 @@ if (sidebar && sidebarToggle && sidebarOverlay) {
     });
     desktopQuery.addEventListener('change', () => setSidebar(false));
 }
+
+// Collapsible desktop sidebar: icon rail from md up, choice persisted in
+// localStorage (shared by the workspace and platform sidebars) and applied
+// before first paint by the inline script in the layout head.
+const sidebarCollapse = document.querySelector('[data-sidebar-collapse]');
+
+if (sidebarCollapse) {
+    const storageKey = 'stockpilot.sidebar.collapsed';
+
+    const syncCollapseButton = () => {
+        const collapsed =
+            document.documentElement.classList.contains('sidebar-collapsed');
+        sidebarCollapse.setAttribute('aria-expanded', String(!collapsed));
+        sidebarCollapse.setAttribute(
+            'aria-label',
+            collapsed ? 'Expand sidebar' : 'Collapse sidebar',
+        );
+    };
+
+    syncCollapseButton();
+    sidebarCollapse.addEventListener('click', () => {
+        const collapsed =
+            document.documentElement.classList.toggle('sidebar-collapsed');
+        try {
+            localStorage.setItem(storageKey, collapsed ? '1' : '0');
+        } catch (e) {}
+        syncCollapseButton();
+    });
+}

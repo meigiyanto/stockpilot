@@ -81,7 +81,7 @@ If the database driver is MariaDB, Laravel also supports `DB_CONNECTION=mariadb`
 
 ## 4. Web server and HTTPS
 
-Configure Nginx/Apache to serve only `public/` and pass PHP requests to PHP-FPM. Deny access to `.env`, source files, vendor files, storage internals, and hidden files. Enable HTTPS and redirect HTTP to HTTPS. Configure trusted proxies correctly when TLS terminates at a load balancer so Laravel detects secure requests and emits HSTS on HTTPS responses.
+Configure Nginx/Apache to serve only `public/` and pass PHP requests to PHP-FPM. Deny access to `.env`, source files, vendor files, storage internals, and hidden files. Enable HTTPS and redirect HTTP to HTTPS. When TLS terminates at a proxy or tunnel (Cloudflare Tunnel, a load balancer), the application already trusts `X-Forwarded-*` headers from loopback and private-network proxies (`bootstrap/app.php`), so asset and form URLs use the visitor's HTTPS scheme and HSTS is emitted on HTTPS responses. If your proxy connects from a public address, add that address to the trusted list instead of trusting every client.
 
 Use a process manager for PHP-FPM and restart/reload it during deployment. Do not use Laravel's development server in production.
 

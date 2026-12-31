@@ -89,3 +89,77 @@ button, input, select, textarea {
         transition: transform 300ms ease-in-out, visibility 0s linear 300ms;
     }
 }
+
+/* Responsive tables: only the table scrolls sideways, the card header,
+   filters, and pagination stay put. */
+.table-responsive {
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    overscroll-behavior-x: contain;
+    max-width: 100%;
+}
+.table-responsive > table {
+    width: 100%;
+}
+.table-responsive th {
+    white-space: nowrap;
+}
+/* Card-style lists (branches, customers, ...) wrap long names/emails
+   instead of pushing the page sideways on small screens. */
+.responsive-list {
+    overflow-wrap: anywhere;
+}
+
+/* Collapsible desktop sidebar: icon rail when html.sidebar-collapsed.
+   The class is set from localStorage by an inline script in the layout
+   head, before first paint, so there is no flash of the wide sidebar. */
+[data-sidebar] {
+    transition: transform 300ms ease-in-out, width 300ms ease-in-out;
+}
+[data-sidebar-brand-short] {
+    display: none;
+}
+@media (min-width: 768px) {
+    html.sidebar-collapsed [data-sidebar] {
+        width: 5rem;
+    }
+    html.sidebar-collapsed [data-sidebar-label],
+    html.sidebar-collapsed [data-sidebar-meta],
+    html.sidebar-collapsed [data-sidebar-brand-full] {
+        display: none;
+    }
+    html.sidebar-collapsed [data-sidebar-brand-short] {
+        display: block;
+        text-align: center;
+    }
+    html.sidebar-collapsed [data-sidebar] nav {
+        padding-left: 0.75rem;
+        padding-right: 0.75rem;
+    }
+    html.sidebar-collapsed [data-sidebar] nav a,
+    html.sidebar-collapsed [data-sidebar-signout] {
+        justify-content: center;
+        padding-left: 0;
+        padding-right: 0;
+    }
+    html.sidebar-collapsed [data-sidebar-collapse] svg {
+        transform: rotate(180deg);
+    }
+}
+[data-sidebar-collapse] svg {
+    transition: transform 300ms ease-in-out;
+}
+@media (min-width: 768px) {
+    html.sidebar-collapsed [data-sidebar-header] {
+        padding: 1rem 0.5rem;
+    }
+    html.sidebar-collapsed [data-sidebar-header] > div {
+        flex-direction: column;
+        align-items: center;
+        gap: 0.5rem;
+    }
+    html.sidebar-collapsed [data-sidebar] > div:last-child {
+        padding-left: 0.75rem;
+        padding-right: 0.75rem;
+    }
+}
